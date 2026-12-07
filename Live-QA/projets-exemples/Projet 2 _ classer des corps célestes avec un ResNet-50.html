@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projet 2 : classer des corps célestes avec un ResNet-50</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Plan : neutres légèrement bleutés, un accent bleu profond ; IBM Plex Sans pour le texte, Plex Mono pour le code ;
+   mise en page : colonne de lecture de 760px avec sommaire en tête, schémas pleine colonne. */
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --ink: #15191f;
+  --quiet: #566070;
+  --rule: #dfe3ea;
+  --accent: #1f5fbf;
+  --accent-tint: rgba(31, 95, 191, 0.1);
+  --edge: #8892a2;
+  --code-bg: #eef1f6;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161c; --surface: #1a2029; --ink: #e8ecf2; --quiet: #9aa5b6; --rule: #2b3340;
+    --accent: #6ea4ff; --accent-tint: rgba(110, 164, 255, 0.14); --edge: #6f7a8c; --code-bg: #20272f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161c; --surface: #1a2029; --ink: #e8ecf2; --quiet: #9aa5b6; --rule: #2b3340;
+  --accent: #6ea4ff; --accent-tint: rgba(110, 164, 255, 0.14); --edge: #6f7a8c; --code-bg: #20272f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+main { max-width: 800px; margin: 0 auto; padding: 32px 20px 72px; }
+header h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; font-weight: 600; text-wrap: balance; }
+header .lead { color: var(--quiet); margin: 0 0 20px; font-size: 1.05rem; max-width: 65ch; }
+nav.toc { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 20px; margin-bottom: 8px; }
+nav.toc strong { display: block; margin-bottom: 8px; font-size: 0.85rem; color: var(--quiet); letter-spacing: 0.02em; }
+nav.toc ol { margin: 0; padding-left: 1.4em; columns: 2 280px; column-gap: 32px; }
+nav.toc li { margin: 2px 0; break-inside: avoid; }
+nav.toc a { color: var(--ink); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); text-decoration: underline; }
+section { padding-top: 40px; }
+h2 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 12px; font-weight: 600; text-wrap: balance; scroll-margin-top: 16px; }
+h3 { font-size: 1.1rem; margin: 28px 0 8px; font-weight: 600; text-wrap: balance; }
+p, ul, ol { max-width: 68ch; }
+p { margin: 0 0 12px; }
+ul { padding-left: 1.3em; margin: 0 0 12px; }
+li { margin: 4px 0; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font-family: var(--font-mono); font-size: 0.9em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; overflow-x: auto; margin: 0 0 14px; font-size: 0.85rem; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.tablewrap { overflow-x: auto; margin: 0 0 16px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { background: var(--code-bg); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+figure { margin: 18px 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; overflow-x: auto; }
+figure svg { display: block; width: 100%; min-width: 560px; height: auto; }
+figcaption { color: var(--quiet); font-size: 0.82rem; margin-top: 6px; padding: 0 4px; }
+.eq { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; margin: 0 0 14px; overflow-x: auto; font-size: 1.15rem; }
+.eq math { display: block; }
+.eq math { display: block math; }
+.say { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; margin: 14px 0; max-width: 68ch; }
+svg text { font-family: var(--font-body); }
+svg .t { fill: var(--ink); }
+svg .q { fill: var(--quiet); }
+svg .n { font-weight: 600; }
+svg .bx { fill: none; stroke: var(--edge); stroke-width: 1.25; }
+svg .ba { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 2; }
+svg .ln { fill: none; stroke: var(--edge); stroke-width: 1.25; }
+svg .grid { stroke: var(--rule); }
+svg .axis { stroke: var(--edge); }
+svg .mk { fill: var(--edge); }
+@media print {
+  body { background: #fff; color: #000; }
+  nav.toc { display: none; }
+  section { break-inside: auto; padding-top: 24px; }
+  figure, .tablewrap, pre { break-inside: avoid; }
+}
+@media (max-width: 480px) { header h1 { font-size: 1.6rem; } main { padding-left: 16px; padding-right: 16px; } }
+svg .bd { fill: none; stroke: var(--edge); stroke-width: 1.25; stroke-dasharray: 5 4; }
+svg .bg { fill: var(--code-bg); stroke: var(--edge); stroke-width: 1.25; }
+svg .dl { fill: none; stroke: var(--edge); stroke-width: 1.25; stroke-dasharray: 4 4; }
+.todo { list-style: none; padding-left: 0; }
+.todo li { display: flex; gap: 10px; align-items: flex-start; }
+.todo input { margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Projet 2 : classer des corps célestes avec un ResNet-50</h1>
+<p class="lead">Fine-tuner un réseau ImageNet pour reconnaître météorite, comète, lune, planète et étoile : choix, réalisation, résultats et questions du jury.</p>
+<nav class="toc" aria-label="Sommaire"><strong>Sommaire</strong><ol><li><a href="#s1">Contexte et objectif</a></li><li><a href="#s2">Cadrage du problème</a></li><li><a href="#s3">Les données</a></li><li><a href="#s4">Choix du modèle de base</a></li><li><a href="#s5">Architecture : backbone et head</a></li><li><a href="#s6">Stratégie de fine-tuning</a></li><li><a href="#s7">Le code, étape par étape</a></li><li><a href="#s8">Évaluation et résultats</a></li><li><a href="#s9">Mise en production et risques</a></li><li><a href="#s10">Pièges rencontrés et parades</a></li><li><a href="#s11">Questions de base sur le projet</a></li><li><a href="#s12">Questions générales de base</a></li><li><a href="#s13">Pour aller plus loin : questions techniques sur le projet</a></li><li><a href="#s14">Pour aller plus loin : questions générales plus techniques</a></li></ol></nav>
+</header>
+<section id="s1"><h2>Contexte et objectif</h2><p class="say">Projet d’exemple, présenté comme s’il avait été réalisé. Les chiffres de résultats sont illustratifs (ordres de grandeur réalistes) : à remplacer par vos propres mesures.</p><p>Des astronomes amateurs ont un télescope qui prend des photos automatiquement. Ils veulent classer chaque objet en 5 classes : météorite, comète, lune, planète, étoile.</p><figure id="fig-pipe"></figure><ul><li>Contrainte : peu d’images par classe (quelques milliers au total), prises dans des conditions variables (nuit, météo, pose).</li><li>Un réseau ImageNet pré-entraîné donne déjà des filtres utiles (bords, textures, formes) : c’est le cas d’école du transfer learning.</li><li>Résultat attendu : un modèle qui classe et sait dire « à vérifier » quand il hésite, plutôt que de se tromper avec assurance.</li></ul></section><section id="s2"><h2>Cadrage du problème</h2><div class="tablewrap"><table><tr><th>Question</th><th>Choix</th><th>Justification</th></tr><tr><td>Type de tâche</td><td>Classification d’image, une étiquette parmi 5 (softmax)</td><td>Un objet dominant par image ; si plusieurs objets, il faudrait de la détection</td></tr><tr><td>Cas hors des 5 classes</td><td>Seuil de confiance et mise de côté, plutôt qu’une 6e classe au départ</td><td>Avions, satellites, nuages existent mais sont mal définis ; on les collecte ensuite pour créer une classe « autre »</td></tr><tr><td>Métrique</td><td>F1 macro et rappel par classe</td><td>Classes déséquilibrées : l’exactitude favorise les étoiles</td></tr><tr><td>Baseline</td><td>Petit CNN entraîné de zéro</td><td>Montre l’intérêt du transfer learning avec peu de données</td></tr></table></div></section><section id="s3"><h2>Les données</h2><p>Quelques milliers d’images, avec des classes très inégales : c’est ce qui structure la suite.</p><div class="tablewrap"><table><tr><th>Étape</th><th>Ce que nous avons fait</th><th>Pourquoi</th></tr><tr><td>Collecte</td><td>Photos du télescope sur plusieurs nuits, plus images libres de catalogues pour les classes rares</td><td>Plus de diversité de conditions</td></tr><tr><td>Étiquetage</td><td>Étiquetage par les amateurs, vérification d’un échantillon par un astronome confirmé</td><td>Limiter les erreurs, surtout sur les cas ambigus</td></tr><tr><td>Découpage</td><td>Entraînement, validation et test séparés par nuit d’observation</td><td>Les images successives d’une même séquence sont presque identiques : les mélanger fausse le score</td></tr><tr><td>Déséquilibre</td><td>Étoiles 1 500, lune 800, planètes 700, météorites 600, comètes 400 (valeurs illustratives, 4 000 images)</td><td>Justifie pondération ou rééchantillonnage</td></tr><tr><td>Format</td><td>Niveaux de gris recopiés sur 3 canaux, redimensionnement 256 puis recadrage 224</td><td>Le backbone ImageNet attend 3 canaux en 224×224</td></tr></table></div><p>Découpage d’exemple : 2 800 images en entraînement, 600 en validation, 600 en test.</p></section><section id="s4"><h2>Choix du modèle de base</h2><p>Nous avons retenu ResNet-50 pré-entraîné sur ImageNet : robuste, très documenté, et idéal pour illustrer backbone, head et dégel progressif.</p><div class="tablewrap"><table><tr><th>Candidat</th><th>Pour</th><th>Contre</th><th>Verdict</th></tr><tr><td>ResNet-50 (25,6 M de paramètres)</td><td>Solide, fine-tuning stable, nombreuses ressources</td><td>Plus lourd qu’un modèle mobile</td><td>Retenu</td></tr><tr><td>EfficientNet-B0</td><td>Bon rapport précision/taille</td><td>Réglages plus délicats</td><td>Alternative</td></tr><tr><td>MobileNetV3</td><td>Très léger, embarquable sur le télescope</td><td>Un peu moins précis</td><td>Cible pour la distillation</td></tr><tr><td>ViT</td><td>Très performant avec beaucoup de données</td><td>Gourmand en données, moins adapté à quelques milliers d’images</td><td>Écarté</td></tr></table></div></section><section id="s5"><h2>Architecture : backbone et head</h2><figure id="fig-arch"></figure><ul><li><strong>Backbone</strong> : tout sauf la dernière couche. Il transforme l’image en un vecteur de 2 048 valeurs.</li><li><strong>Un bloc résiduel</strong> : convolutions, BatchNorm, ReLU, et une connexion qui additionne l’entrée à la sortie. Cette addition laisse passer le gradient dans un réseau profond.</li><li><strong>Pooling</strong> : la moyenne globale résume chaque carte de traits en une valeur.</li><li><strong>Head</strong> : on remplace la couche <code>fc</code> d’origine (2 048 → 1 000) par <code>fc</code> 2 048 → 5. Elle a 2 048×5 + 5 = 10 245 paramètres, contre environ 25 millions pour le backbone.</li><li><strong>Profondeur du savoir</strong> : les premières couches détectent des bords et textures, génériques ; <code>layer4</code> est plus spécialisée et est la première à dégeler.</li></ul></section><section id="s6"><h2>Stratégie de fine-tuning</h2><p>Nous dégelons progressivement : la head d’abord, puis le dernier groupe de blocs.</p><figure id="fig-phases"></figure><div class="tablewrap"><table><tr><th>Choix</th><th>Valeur</th><th>Pourquoi</th></tr><tr><td>Phase 1</td><td>Backbone gelé, <code>fc</code> seule, lr 1e-3, 5 époques</td><td>La head part de poids aléatoires : on l’apprend sans toucher au backbone</td></tr><tr><td>Phase 2</td><td><code>layer4</code> dégelée (lr 5e-5), head lr 5e-4, 10 époques</td><td>Adapter les traits de haut niveau à des objets célestes, sans casser les traits génériques</td></tr><tr><td>Pas plus loin</td><td><code>layer3</code> testée : gain marginal, surapprentissage</td><td>Avec 2 800 images, dégeler davantage coûte plus qu’il ne rapporte</td></tr><tr><td>BatchNorm</td><td>Mode <code>eval()</code> sur les couches gelées</td><td>Garde les statistiques d’ImageNet au lieu de les recalculer sur de petits lots</td></tr><tr><td>Entrées</td><td>Normalisation moyenne/écart-type d’ImageNet</td><td>Le backbone a été entraîné avec ces valeurs</td></tr><tr><td>Perte</td><td>Entropie croisée pondérée par classe</td><td>Les comètes sont rares et doivent compter autant</td></tr></table></div><p>Même schéma qu’au notebook 1 : geler, entraîner la head, dégeler le haut du backbone avec un learning rate bas, et ne jamais oublier BatchNorm.</p></section><section id="s7"><h2>Le code, étape par étape</h2><p>Chargement du modèle et remplacement de la head :</p><pre><code>import torch, torch.nn as nn
+from torchvision import models, transforms
+
+weights = models.ResNet50_Weights.IMAGENET1K_V2
+model = models.resnet50(weights=weights)
+model.fc = nn.Linear(model.fc.in_features, 5)    # 2048 -&gt; 5 classes</code></pre><p>Prétraitement et augmentation : les orientations du ciel n’ont pas de sens, donc rotations et flips sont sûrs ; on évite les changements de couleur.</p><pre><code>mean, std = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]   # valeurs d'ImageNet
+
+train_tf = transforms.Compose([
+    transforms.Grayscale(num_output_channels=3),
+    transforms.Resize(256),
+    transforms.RandomResizedCrop(224, scale=(0.7, 1.0)),
+    transforms.RandomHorizontalFlip(), transforms.RandomVerticalFlip(),
+    transforms.RandomRotation(180),
+    transforms.ToTensor(), transforms.Normalize(mean, std)])
+eval_tf = transforms.Compose([
+    transforms.Grayscale(3), transforms.Resize(256), transforms.CenterCrop(224),
+    transforms.ToTensor(), transforms.Normalize(mean, std)])</code></pre><p>Phase 1 : backbone gelé, avec BatchNorm en mode évaluation.</p><pre><code>for p in model.parameters():
+    p.requires_grad = False
+for p in model.fc.parameters():
+    p.requires_grad = True
+
+def set_train(model, unfrozen=("fc",)):
+    model.train()
+    for name, m in model.named_children():
+        if name not in unfrozen:
+            m.eval()                          # BatchNorm garde ses statistiques
+
+counts = torch.tensor([600, 400, 800, 700, 1500], dtype=torch.float)   # météorite, comète, lune, planète, étoile
+w = counts.sum() / (len(counts) * counts)                              # poids inversement proportionnels
+criterion = nn.CrossEntropyLoss(weight=w)
+opt = torch.optim.AdamW(model.fc.parameters(), lr=1e-3)</code></pre><p>Phase 2 : on dégèle <code>layer4</code> avec des learning rates différents.</p><pre><code>for p in model.layer4.parameters():
+    p.requires_grad = True
+opt = torch.optim.AdamW([
+    {"params": model.layer4.parameters(), "lr": 5e-5},
+    {"params": model.fc.parameters(),     "lr": 5e-4}], weight_decay=1e-4)
+sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs * len(loader))
+
+for epoch in range(epochs):
+    set_train(model, unfrozen=("layer4", "fc"))
+    for x, y in loader:
+        opt.zero_grad()
+        loss = criterion(model(x), y)
+        loss.backward()
+        opt.step(); sched.step()</code></pre><p>Inférence avec un seuil de confiance : sous le seuil, l’image part en revue humaine.</p><pre><code>model.eval()
+with torch.no_grad():
+    probs = model(x).softmax(-1)
+conf, pred = probs.max(-1)
+label = pred if conf &gt; 0.80 else "à vérifier"</code></pre></section><section id="s8"><h2>Évaluation et résultats</h2><p>Nous comparons plusieurs niveaux de dégel sur le jeu de validation, puis nous évaluons le choix final sur le test. Valeurs illustratives.</p><div class="tablewrap"><table><tr><th>Approche</th><th>Exactitude</th><th>F1 macro</th></tr><tr><td>Petit CNN de zéro (baseline)</td><td>0,78</td><td>0,71</td></tr><tr><td>ResNet-50, head seule</td><td>0,86</td><td>0,82</td></tr><tr><td>ResNet-50, head + layer4 (retenu)</td><td>0,93</td><td>0,91</td></tr><tr><td>ResNet-50, head + layer3 + layer4</td><td>0,94</td><td>0,91</td></tr></table></div><div class="tablewrap"><table><tr><th>Classe (test)</th><th>Précision</th><th>Rappel</th></tr><tr><td>Étoile</td><td>0,96</td><td>0,97</td></tr><tr><td>Lune</td><td>0,97</td><td>0,96</td></tr><tr><td>Planète</td><td>0,90</td><td>0,89</td></tr><tr><td>Météorite</td><td>0,89</td><td>0,88</td></tr><tr><td>Comète</td><td>0,88</td><td>0,84</td></tr></table></div><ul><li>Dégeler <code>layer3</code> en plus n’améliore pas le F1 macro : on s’arrête à <code>layer4</code>.</li><li>Les principales confusions : comète contre météorite (deux traînées lumineuses) et planète contre étoile (deux points).</li><li>Un seuil de confiance de 0,80 envoie environ 8 % des images en revue humaine, avec une exactitude de 0,97 sur les 92 % restantes (valeurs illustratives).</li><li>La calibration est vérifiée : un softmax est souvent trop sûr de lui, on peut corriger avec un facteur de température.</li></ul></section><section id="s9"><h2>Mise en production et risques</h2><ul><li><strong>Embarqué</strong> : MobileNetV3 obtenu par distillation du ResNet-50 (teacher), puis quantification et export ONNX pour tourner sur le télescope.</li><li><strong>Dérive</strong> : un nouveau capteur ou une saison différente change les images ; on surveille la distribution des scores et on ré-étiquette un échantillon.</li><li><strong>Images hors périmètre</strong> : avions, satellites, nuages ; le seuil les écarte, puis on crée une classe « autre » avec ces exemples.</li><li><strong>Plusieurs objets</strong> : passer à de la détection (YOLO) ou de la segmentation.</li><li><strong>Amélioration</strong> : fenêtres multiples sur la même image, moyenne de plusieurs prises, ou ensemble de modèles.</li></ul></section><section id="s10"><h2>Pièges rencontrés et parades</h2><div class="tablewrap"><table><tr><th>Piège</th><th>Symptôme</th><th>Parade</th></tr><tr><td>Fuite entre séquences</td><td>Score excellent en validation, décevant sur une nouvelle nuit</td><td>Découper par nuit d’observation</td></tr><tr><td>Exactitude comme métrique</td><td>Les comètes sont toutes ratées mais l’exactitude reste haute</td><td>F1 macro, rappel par classe, matrice de confusion</td></tr><tr><td>BatchNorm laissé en mode train</td><td>Entraînement instable avec un petit backbone gelé</td><td><code>eval()</code> sur les couches gelées</td></tr><tr><td>Mauvaise normalisation</td><td>Performances étrangement faibles</td><td>Moyenne et écart-type d’ImageNet</td></tr><tr><td>Learning rate de phase 2 trop haut</td><td>Le backbone « oublie » ses filtres</td><td>5e-5 sur <code>layer4</code>, 10 fois moins que la head</td></tr><tr><td>Augmentation inadaptée</td><td>Une comète disparaît du cadre ou ses couleurs changent</td><td>Crops doux, pas de jitter de couleur</td></tr><tr><td>Softmax trop sûr de lui</td><td>Un avion classé « planète » à 99 %</td><td>Seuil, classe « autre », calibration</td></tr></table></div></section><section id="s11"><h2>Questions de base sur le projet</h2><p>Ces questions viennent en premier : elles portent sur le code et les notions de base. Chaque apprenant doit pouvoir y répondre en parlant de son propre code et de son propre modèle.</p><div class="tablewrap"><table><tr><th>Question</th><th>Réponse attendue (niveau débutant)</th></tr><tr><td>Quel est le but du projet, en une phrase ?</td><td>À partir d’une photo du télescope, dire si l’objet est une météorite, une comète, une lune, une planète ou une étoile.</td></tr><tr><td>Quelles sont l’entrée et la sortie du modèle ?</td><td>Entrée : une image redimensionnée en 224×224 pixels sur 3 canaux. Sortie : 5 probabilités, une par classe ; on retient la plus grande.</td></tr><tr><td>Qu’est-ce que ResNet-50 et ImageNet ?</td><td>ResNet-50 est un réseau de neurones à convolutions de 50 couches. ImageNet est une immense base d’images sur laquelle il a déjà appris à reconnaître des formes.</td></tr><tr><td>Quels types de couches y a-t-il dans le modèle ?</td><td>Des convolutions (détectent des motifs), BatchNorm (stabilise), ReLU (ajoute de la non-linéarité), du pooling (résume), des connexions résiduelles (aident les réseaux profonds) et une couche finale <code>fc</code> qui donne les classes.</td></tr><tr><td>Qu’est-ce que le transfer learning ? Pourquoi ne pas partir de zéro ?</td><td>Réutiliser un modèle déjà entraîné pour une nouvelle tâche. Avec seulement 4 000 images, partir de zéro marcherait beaucoup moins bien.</td></tr><tr><td>Que sont le backbone et la head ? Qu’avez-vous remplacé ?</td><td>Le backbone extrait des caractéristiques de l’image. La head est la dernière couche <code>fc</code> ; on l’a remplacée par une couche qui sort 5 classes au lieu de 1 000.</td></tr><tr><td>Pourquoi geler puis dégeler ? Que veut dire geler ?</td><td>Geler, c’est interdire la modification des poids. On entraîne d’abord la head seule, puis on dégèle le dernier bloc (<code>layer4</code>) pour l’adapter aux objets célestes.</td></tr><tr><td>Qu’est-ce que le learning rate ? Pourquoi deux valeurs ?</td><td>La taille des pas de l’apprentissage. Petit pour <code>layer4</code> qui sait déjà beaucoup, plus grand pour la head qui part de zéro.</td></tr><tr><td>Qu’est-ce qu’une époque (epoch) ? un batch ?</td><td>Une époque, c’est un passage sur toutes les images d’entraînement. Un batch est un petit paquet d’images traitées ensemble.</td></tr><tr><td>Que fait chaque étape de la boucle d’entraînement ?</td><td><code>zero_grad</code> remet les gradients à zéro, <code>forward</code> calcule les prédictions, la loss mesure l’erreur, <code>backward</code> calcule comment corriger, <code>step</code> met à jour les poids.</td></tr><tr><td>Pourquoi redimensionner en 224 et normaliser ?</td><td>Le ResNet a été entraîné avec des images de cette taille et normalisées de la même façon : il faut lui donner des entrées au même format.</td></tr><tr><td>Qu’est-ce que l’augmentation de données ? Laquelle avez-vous utilisée ?</td><td>Créer des variantes d’images (rotations, retournements, recadrages doux) pour avoir plus de diversité. Le ciel n’a pas de haut ni de bas, donc ça ne pose pas de problème.</td></tr><tr><td>Qu’est-ce que la loss ? Pourquoi une loss pondérée ?</td><td>La loss mesure l’erreur du modèle. On donne plus de poids aux classes rares comme les comètes pour qu’elles comptent autant que les étoiles.</td></tr><tr><td>Pourquoi séparer entraînement, validation et test ? Pourquoi par nuit ?</td><td>Apprendre, régler, puis juger sur des données jamais vues. Par nuit, car des photos prises à la suite sont presque identiques : les mélanger fausserait le score.</td></tr><tr><td>Qu’est-ce que le surapprentissage ? Comment le repérer ?</td><td>Le modèle apprend les images par cœur. On le voit quand le score d’entraînement monte mais que celui de validation stagne ou baisse.</td></tr><tr><td>Quelle métrique avez-vous suivie ? À quoi sert la matrice de confusion ?</td><td>Le F1 macro et le rappel par classe. La matrice de confusion montre quelles classes sont confondues, par exemple comète et météorite.</td></tr><tr><td>Que fait le softmax ? À quoi sert le seuil de confiance ?</td><td>Le softmax transforme les scores en probabilités. Si la plus grande est sous le seuil (0,80), l’image est mise de côté pour une vérification humaine.</td></tr><tr><td>Que se passe-t-il quand on utilise le modèle en production ?</td><td>On passe en mode évaluation (<code>model.eval()</code>), sans calcul de gradient (<code>torch.no_grad()</code>), on lit les probabilités et on applique le seuil.</td></tr><tr><td>Quelles sont les limites de votre modèle ?</td><td>Il ne connaît que 5 classes : un avion ou un satellite sera mal classé. Il ne gère pas plusieurs objets dans la même image.</td></tr></table></div></section><section id="s12"><h2>Questions générales de base</h2><p>Niveau de compréhension globale : on attend des idées générales, pas des détails techniques.</p><div class="tablewrap"><table><tr><th>Question</th><th>Réponse attendue</th></tr><tr><td>Quels sont les grands types d’apprentissage ?</td><td>Supervisé (on a les bonnes réponses, ex. nos classes), non supervisé (pas d’étiquettes, on regroupe ou on réduit), par renforcement (un agent apprend par récompenses). L’auto-supervisé sert au pré-entraînement des gros modèles.</td></tr><tr><td>Classification ou régression ?</td><td>Classification : prédire une catégorie (urgence ou non). Régression : prédire un nombre (un prix, une température).</td></tr><tr><td>Différence entre machine learning et deep learning ?</td><td>Le deep learning est une partie du machine learning qui utilise des réseaux de neurones profonds. Le ML classique (arbres, régression) marche très bien sur des tableaux de données.</td></tr><tr><td>Quelles familles de modèles pour la vision ?</td><td>Les CNN (ResNet, EfficientNet) pour classer. Les modèles de détection (YOLO) pour localiser des objets. La segmentation pour découper une image. Les Vision Transformers (ViT) de plus en plus.</td></tr><tr><td>Quelles familles de modèles pour le texte ?</td><td>Les transformers : encodeurs comme BERT pour comprendre et classer, décodeurs comme GPT pour générer. Avant eux, les RNN et LSTM.</td></tr><tr><td>Quand utiliser du ML classique plutôt que du deep learning ?</td><td>Quand les données sont dans un tableau, peu nombreuses, ou qu’il faut expliquer le résultat : régression, arbres, forêts, SVM. Le deep learning est plus utile sur images, texte, audio.</td></tr><tr><td>À quoi servent k-means ou la PCA ?</td><td>k-means regroupe des données similaires sans étiquette. La PCA réduit le nombre de variables pour visualiser ou simplifier.</td></tr><tr><td>Qu’est-ce que le transfer learning ?</td><td>Réutiliser un modèle déjà entraîné sur une grande tâche pour une nouvelle tâche, au lieu de repartir de zéro. C’est ce que nous avons fait.</td></tr><tr><td>Qu’est-ce que l’IA générative ?</td><td>Des modèles qui créent du contenu : les LLM génèrent du texte, les modèles de diffusion génèrent des images.</td></tr><tr><td>Qu’est-ce que la distillation, en une phrase ?</td><td>Un petit modèle apprend à imiter un gros pour être plus rapide et moins coûteux.</td></tr><tr><td>Qu’est-ce que LoRA, en une phrase ?</td><td>On gèle le gros modèle et on n’entraîne que de petites matrices ajoutées : plus léger et moins coûteux qu’un fine-tuning complet.</td></tr><tr><td>RAG ou fine-tuning, en une phrase ?</td><td>Le RAG apporte des informations à jour au modèle ; le fine-tuning change son comportement (style, format, langue).</td></tr><tr><td>Quelles métriques de base connaissez-vous ?</td><td>Exactitude (part de bonnes réponses), précision (parmi ce qu’on annonce, combien est juste), rappel (parmi ce qui existe, combien on retrouve), F1 (équilibre des deux).</td></tr><tr><td>Pourquoi faut-il faire attention aux données personnelles ?</td><td>Elles sont protégées par le RGPD : il faut un consentement, de l’anonymisation et un stockage sécurisé, surtout pour la santé.</td></tr></table></div></section><section id="s13"><h2>Pour aller plus loin : questions techniques sur le projet</h2><div class="tablewrap"><table><tr><th>Question</th><th>Réponse attendue (précise)</th></tr><tr><td>Pourquoi ImageNet alors qu’il n’y a pas de comètes dedans ?</td><td>Les premières couches apprennent des motifs génériques (bords, textures, formes) utiles partout. On ne réutilise pas les classes, seulement les filtres.</td></tr><tr><td>Que sont le backbone et la head dans ResNet-50 ?</td><td>Backbone : tout jusqu’au pooling, qui sort un vecteur de 2 048 valeurs. Head : la couche <code>fc</code> finale, remplacée par 2 048 → 5.</td></tr><tr><td>Combien de paramètres, combien entraînés ?</td><td>Environ 25,6 M au total. Phase 1 : 10 245 (la head). Phase 2 : head plus <code>layer4</code>, soit environ 15 M.</td></tr><tr><td>Que fait une convolution ?</td><td>Un petit filtre glisse sur l’image et détecte un motif ; les filtres partagent leurs poids, donc peu de paramètres et invariance à la translation.</td></tr><tr><td>À quoi servent BatchNorm et ReLU ?</td><td>BatchNorm normalise les activations par lot et stabilise l’entraînement ; ReLU ajoute la non-linéarité (max(0, x)).</td></tr><tr><td>Pourquoi les connexions résiduelles ?</td><td>La sortie est F(x) + x : le gradient traverse l’addition directement, ce qui permet d’entraîner des réseaux très profonds.</td></tr><tr><td>Pourquoi geler puis dégeler ?</td><td>Une head aléatoire donnerait des gradients bruités qui abîmeraient le backbone. On la stabilise d’abord, puis on dégèle le haut à bas learning rate.</td></tr><tr><td>Pourquoi deux learning rates ?</td><td>Le backbone est déjà bon et ne doit bouger qu’un peu (5e-5) ; la head part de zéro et peut aller plus vite (5e-4).</td></tr><tr><td>Que fait BatchNorm quand le backbone est gelé ?</td><td>Il doit rester en mode <code>eval()</code> : sinon il met à jour ses statistiques sur de petits lots et dégrade le modèle, même sans changer les poids.</td></tr><tr><td>Pourquoi normaliser avec les valeurs d’ImageNet ?</td><td>Le backbone a été entraîné avec ces valeurs : les entrées doivent suivre la même distribution.</td></tr><tr><td>Vos images sont en niveaux de gris, sombres et de faible résolution : problème ?</td><td>Il y a un décalage de domaine avec ImageNet. On duplique le canal, on dégèle <code>layer4</code> pour s’adapter, et on augmente la diversité des conditions.</td></tr><tr><td>Quelles augmentations et lesquelles évitez-vous ?</td><td>Flips, rotations, crops doux : sans danger car le ciel n’a pas d’orientation. Pas de jitter de couleur ni de crops agressifs qui coupent l’objet.</td></tr><tr><td>Pourquoi l’exactitude est-elle trompeuse ?</td><td>37 % des images sont des étoiles : prédire toujours « étoile » donne déjà 37 %. On regarde le F1 macro et le rappel par classe.</td></tr><tr><td>Comment gérez-vous le déséquilibre ?</td><td>Perte pondérée par classe (ou échantillonnage pondéré), métriques par classe, et ensuite un seuil par classe si nécessaire.</td></tr><tr><td>Comment évitez-vous la fuite de données ?</td><td>Découpage par nuit d’observation : des images successives d’une séquence sont quasi identiques.</td></tr><tr><td>Comment repérer le surapprentissage ?</td><td>Écart croissant entre perte d’entraînement et de validation. Parades : augmentation, moins de couches dégelées, arrêt anticipé, weight decay.</td></tr><tr><td>Que se passe-t-il pour un avion ou un satellite ?</td><td>Le softmax est forcé de choisir une classe, souvent avec trop de confiance. Parades : seuil de confiance, classe « autre », calibration.</td></tr><tr><td>Pourquoi dégeler <code>layer4</code> et pas plus ?</td><td>Mesuré en validation : <code>layer3</code> ajoutée ne gagne rien en F1 macro et surapprend avec 2 800 images.</td></tr><tr><td>Comment faire tourner le modèle sur le télescope ?</td><td>Distillation vers MobileNetV3 (le teacher ResNet-50, le student plus petit), puis quantification et export ONNX.</td></tr><tr><td>Et s’il y a plusieurs objets dans l’image ?</td><td>La classification ne suffit plus : détection (YOLO) pour localiser et classer, ou segmentation.</td></tr></table></div></section><section id="s14"><h2>Pour aller plus loin : questions générales plus techniques</h2><p>Pour les plus à l’aise : un cas d’usage et une explication un peu plus précise.</p><div class="tablewrap"><table><tr><th>Question générale</th><th>Réponse attendue (connaissance générale)</th></tr><tr><td>Quand choisir un arbre ou une forêt plutôt qu’un réseau de neurones ?</td><td>Données tabulaires, peu de données, besoin d’explicabilité, entraînement rapide. Le deep learning brille sur images, texte, audio, signaux bruts.</td></tr><tr><td>Quand utiliser une régression logistique ou un SVM ?</td><td>Baseline simple et rapide, peu de données, frontière plutôt linéaire. On la lance toujours en premier pour avoir un point de comparaison.</td></tr><tr><td>À quoi servent k-means, PCA, autoencodeur ?</td><td>Apprentissage non supervisé : regrouper (k-means), réduire la dimension (PCA), compresser ou détecter des anomalies (autoencodeur).</td></tr><tr><td>Quand préférer un RNN ou un LSTM à un transformer ?</td><td>Séquences courtes, peu de ressources, flux en temps réel. Leur limite : traitement séquentiel, mémoire courte, gradient qui s’évanouit. Les transformers parallélisent et gardent le contexte long.</td></tr><tr><td>Comment fonctionne l’attention d’un transformer ?</td><td>Chaque token calcule des scores avec tous les autres (requêtes, clés, valeurs), puis moyenne leurs valeurs pondérée par ces scores. Plusieurs têtes capturent des relations différentes.</td></tr><tr><td>Encodeur, décodeur : quand l’un, quand l’autre ?</td><td>Encodeur (BERT) : comprendre et classer, attention dans les deux sens. Décodeur (GPT) : générer le token suivant, attention causale. Encodeur-décodeur : traduction, résumé.</td></tr><tr><td>Qu’est-ce que la distillation et à quoi sert-elle ?</td><td>Un petit modèle (student) imite les probabilités d’un gros (teacher) pour être plus rapide et moins cher. Les probabilités douces contiennent plus d’information qu’une étiquette.</td></tr><tr><td>RAG ou fine-tuning ?</td><td>RAG pour des faits à jour et sourcés ; fine-tuning pour un comportement (style, format, langue). Le fine-tuning n’est pas fiable pour enseigner des faits.</td></tr><tr><td>Qu’est-ce que LoRA ?</td><td>On gèle le modèle et on apprend de petites matrices de faible rang ajoutées à certaines couches : W’ = W + (α/r)·BA. Moins de mémoire, adaptateur léger.</td></tr><tr><td>Comment lutter contre le surapprentissage ?</td><td>Plus de données ou d’augmentation, régularisation (weight decay, dropout), modèle plus petit, arrêt anticipé, validation séparée.</td></tr><tr><td>Quelle métrique choisir ?</td><td>Selon le coût d’une erreur : rappel si rater est grave, précision si une fausse alerte coûte cher, F1 pour équilibrer, AUC pour comparer des scores indépendamment du seuil.</td></tr><tr><td>Un modèle génératif de diffusion, c’est quoi ?</td><td>Un réseau (UNet) apprend à retirer du bruit étape par étape ; on génère en partant de bruit pur. On travaille souvent dans un espace latent compressé.</td></tr><tr><td>Apprentissage par renforcement : dans quel cas ?</td><td>Un agent apprend par essais et récompenses : jeux, robotique, optimisation de décisions séquentielles. Pas adapté à une simple classification supervisée.</td></tr></table></div></section>
+</main>
+<script>
+(function () {
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function defs(id) {
+    return '<defs><marker id="' + id + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker></defs>';
+  }
+  function txt(x, y, s, cls, anchor, size) {
+    return '<text x="' + x + '" y="' + y + '" class="' + cls + '"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + (size ? ' font-size="' + size + '"' : '') + '>' + esc(s) + '</text>';
+  }
+  function box(cx, cy, w, h, main, name, lines, dy) {
+    var n = lines.length;
+    var d = (dy !== undefined) ? dy : (n ? -4 - 4 * (n - 1) : 5);
+    var cls = main === 'dash' ? 'bd' : (main ? 'ba' : 'bx');
+    var out = '<rect class="' + cls + '" x="' + (cx - w / 2) + '" y="' + (cy - h / 2) + '" width="' + w + '" height="' + h + '" rx="8"/>';
+    out += txt(cx, cy + d, name, 't n', 'middle', 13);
+    for (var i = 0; i < n; i++) out += txt(cx, cy + d + 18 + 16 * i, lines[i], 'q', 'middle', 11.5);
+    return out;
+  }
+  function svg(vb, label, id, inner) {
+    return '<svg viewBox="' + vb + '" role="img" aria-label="' + esc(label) + '">' + defs(id) + inner + '</svg>';
+  }
+  function title(s) { return txt(24, 32, s, 't n', null, 15); }
+
+
+  function phases(fid, ttl, cols, rows, foot) {
+    var x1 = 150, w1 = 200, x2 = 360, w2 = 370, y0 = 70, rh = 44, gap = 14, p = '';
+    p += txt(x1 + w1 / 2, 58, cols[0], 'q', 'middle', 11.5) + txt(x2 + w2 / 2, 58, cols[1], 'q', 'middle', 11.5);
+    rows.forEach(function (r, i) {
+      var y = y0 + i * (rh + gap);
+      p += txt(24, y + rh / 2 + 4, r.name, 't n', null, 13);
+      [[x1, w1, r.cells[0]], [x2, w2, r.cells[1]]].forEach(function (c) {
+        p += '<rect class="' + c[2].cls + '" x="' + c[0] + '" y="' + y + '" width="' + c[1] + '" height="' + rh + '" rx="8"/>' + txt(c[0] + c[1] / 2, y + rh / 2 + 4, c[2].text, 't', 'middle', 12);
+      });
+    });
+    var H = y0 + rows.length * (rh + gap) + 40;
+    p += txt(24, H - 12, foot, 'q', null, 11.5);
+    document.getElementById(fid).innerHTML = svg('0 0 760 ' + H, ttl, fid + '-a', title(ttl) + p) + '<figcaption>Quels poids bougent, et à quel learning rate.</figcaption>';
+  }
+
+  (function () {
+    var W = 124, H = 88, cy = 92, cs = [88, 234, 380, 526, 672], u = 'url(#pp-arrow)';
+    var p = '<g>';
+    for (var i = 0; i < 4; i++) p += '<path class="ln" marker-end="' + u + '" d="M' + (cs[i] + W / 2) + ' ' + cy + 'H' + (cs[i + 1] - W / 2) + '"/>';
+    p += '<path class="dl" marker-end="' + u + '" d="M672 136V162"/></g>';
+    p += box(cs[0], cy, W, H, false, 'Télescope', ['photos auto,', 'niveaux de gris'], -10);
+    p += box(cs[1], cy, W, H, false, 'Prétraitement', ['224×224', '3 canaux', 'norm. ImageNet'], -22);
+    p += box(cs[2], cy, W, H, true, 'ResNet-50', ['backbone gelé', 'puis dégelé', 'head 5 classes'], -22);
+    p += box(cs[3], cy, W, H, false, 'Probabilités', ['5 scores', 'softmax'], -10);
+    p += box(cs[4], cy, W, H, false, 'Décision', ['classe si score', '> seuil, sinon', '« à vérifier »'], -22);
+    p += '<rect class="bg" x="26" y="162" width="708" height="40" rx="8"/>' + txt(380, 187, 'Image douteuse ou hors des 5 classes (avion, satellite, nuage) : revue humaine', 't', 'middle', 13);
+    document.getElementById('fig-pipe').innerHTML = svg('0 0 760 222', 'De la photo du télescope à une classe, ou à une revue humaine', 'pp-arrow', title('De la photo du télescope à une classe, ou à une revue humaine') + p) + '<figcaption>Le pipeline complet.</figcaption>';
+  })();
+  (function () {
+    var W = 90, H = 88, cy = 92, cs = [68, 172, 276, 380, 484, 588, 692], u = 'url(#ar-arrow)';
+    var p = '<g>';
+    for (var i = 0; i < 6; i++) p += '<path class="ln" marker-end="' + u + '" d="M' + (cs[i] + W / 2) + ' ' + cy + 'H' + (cs[i + 1] - W / 2) + '"/>';
+    p += '</g>';
+    p += box(cs[0], cy, W, H, false, 'Stem', ['conv 7×7', 'BN, ReLU', 'maxpool'], -22);
+    p += box(cs[1], cy, W, H, false, 'layer1', ['3 blocs', '256 canaux'], -10);
+    p += box(cs[2], cy, W, H, false, 'layer2', ['4 blocs', '512 canaux'], -10);
+    p += box(cs[3], cy, W, H, false, 'layer3', ['6 blocs', '1024 canaux'], -10);
+    p += box(cs[4], cy, W, H, 'dash', 'layer4', ['3 blocs', '2048 canaux'], -10);
+    p += box(cs[5], cy, W, H, false, 'Pooling', ['avgpool', 'vecteur 2048'], -10);
+    p += box(cs[6], cy, W, H, true, 'Head fc', ['2048 → 5'], -4);
+    p += '<rect class="bx" x="24" y="172" width="22" height="14" rx="3"/>' + txt(54, 184, 'gelé tout au long', 'q', null, 11.5);
+    p += '<rect class="bd" x="200" y="172" width="22" height="14" rx="3"/>' + txt(230, 184, 'dégelé en phase 2', 'q', null, 11.5);
+    p += '<rect class="ba" x="400" y="172" width="22" height="14" rx="3"/>' + txt(430, 184, 'head entraînée de zéro', 'q', null, 11.5);
+    p += txt(24, 214, 'Les premiers blocs détectent bords et textures, les derniers des formes et des objets.', 'q', null, 11.5);
+    document.getElementById('fig-arch').innerHTML = svg('0 0 760 232', 'ResNet-50 : le dernier groupe de blocs et la head sont les seuls à bouger', 'ar-arrow', title('ResNet-50 : le dernier groupe de blocs et la head sont les seuls à bouger') + p) + '<figcaption>Les groupes de blocs de ResNet-50.</figcaption>';
+  })();
+  phases('fig-phases', 'Dégel progressif : la head, puis layer4', ['Phase 1 · 5 époques', 'Phase 2 · 10 époques'], [
+    { name: 'Stem → layer3', cells: [{ cls: 'bd', text: 'gelé' }, { cls: 'bd', text: 'gelé' }] },
+    { name: 'layer4', cells: [{ cls: 'bd', text: 'gelé' }, { cls: 'ba', text: 'dégelé, lr 5e-5' }] },
+    { name: 'Head fc', cells: [{ cls: 'ba', text: 'lr 1e-3' }, { cls: 'ba', text: 'lr 5e-4' }] }
+  ], 'BatchNorm reste en mode eval() sur les couches gelées ; schedule cosinus en phase 2.');
+
+})();
+</script>
+</body>
+</html>

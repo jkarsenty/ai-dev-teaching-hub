@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Évaluer un modèle : métriques de classification, de régression et de clustering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Plan : neutres légèrement bleutés, un accent bleu profond ; IBM Plex Sans pour le texte, Plex Mono pour le code ;
+   mise en page : colonne de lecture de 760px avec sommaire en tête, schémas pleine colonne. */
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --ink: #15191f;
+  --quiet: #566070;
+  --rule: #dfe3ea;
+  --accent: #1f5fbf;
+  --accent-tint: rgba(31, 95, 191, 0.1);
+  --edge: #8892a2;
+  --code-bg: #eef1f6;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161c; --surface: #1a2029; --ink: #e8ecf2; --quiet: #9aa5b6; --rule: #2b3340;
+    --accent: #6ea4ff; --accent-tint: rgba(110, 164, 255, 0.14); --edge: #6f7a8c; --code-bg: #20272f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161c; --surface: #1a2029; --ink: #e8ecf2; --quiet: #9aa5b6; --rule: #2b3340;
+  --accent: #6ea4ff; --accent-tint: rgba(110, 164, 255, 0.14); --edge: #6f7a8c; --code-bg: #20272f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+main { max-width: 800px; margin: 0 auto; padding: 32px 20px 72px; }
+header h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; font-weight: 600; text-wrap: balance; }
+header .lead { color: var(--quiet); margin: 0 0 20px; font-size: 1.05rem; max-width: 65ch; }
+nav.toc { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 20px; margin-bottom: 8px; }
+nav.toc strong { display: block; margin-bottom: 8px; font-size: 0.85rem; color: var(--quiet); letter-spacing: 0.02em; }
+nav.toc ol { margin: 0; padding-left: 1.4em; columns: 2 280px; column-gap: 32px; }
+nav.toc li { margin: 2px 0; break-inside: avoid; }
+nav.toc a { color: var(--ink); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); text-decoration: underline; }
+section { padding-top: 40px; }
+h2 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 12px; font-weight: 600; text-wrap: balance; scroll-margin-top: 16px; }
+h3 { font-size: 1.1rem; margin: 28px 0 8px; font-weight: 600; text-wrap: balance; }
+p, ul, ol { max-width: 68ch; }
+p { margin: 0 0 12px; }
+ul { padding-left: 1.3em; margin: 0 0 12px; }
+li { margin: 4px 0; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font-family: var(--font-mono); font-size: 0.9em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; overflow-x: auto; margin: 0 0 14px; font-size: 0.85rem; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.tablewrap { overflow-x: auto; margin: 0 0 16px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { background: var(--code-bg); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+figure { margin: 18px 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; overflow-x: auto; }
+figure svg { display: block; width: 100%; min-width: 560px; height: auto; }
+figcaption { color: var(--quiet); font-size: 0.82rem; margin-top: 6px; padding: 0 4px; }
+.eq { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; margin: 0 0 14px; overflow-x: auto; font-size: 1.15rem; }
+.eq math { display: block; }
+.eq math { display: block math; }
+.say { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; margin: 14px 0; max-width: 68ch; }
+svg text { font-family: var(--font-body); }
+svg .t { fill: var(--ink); }
+svg .q { fill: var(--quiet); }
+svg .n { font-weight: 600; }
+svg .bx { fill: none; stroke: var(--edge); stroke-width: 1.25; }
+svg .ba { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 2; }
+svg .ln { fill: none; stroke: var(--edge); stroke-width: 1.25; }
+svg .grid { stroke: var(--rule); }
+svg .axis { stroke: var(--edge); }
+svg .mk { fill: var(--edge); }
+@media print {
+  body { background: #fff; color: #000; }
+  nav.toc { display: none; }
+  section { break-inside: auto; padding-top: 24px; }
+  figure, .tablewrap, pre { break-inside: avoid; }
+}
+@media (max-width: 480px) { header h1 { font-size: 1.6rem; } main { padding-left: 16px; padding-right: 16px; } }
+svg .bd { fill: none; stroke: var(--edge); stroke-width: 1.25; stroke-dasharray: 5 4; }
+svg .bg { fill: var(--code-bg); stroke: var(--edge); stroke-width: 1.25; }
+svg .dl { fill: none; stroke: var(--edge); stroke-width: 1.25; stroke-dasharray: 4 4; }
+.todo { list-style: none; padding-left: 0; }
+.todo li { display: flex; gap: 10px; align-items: flex-start; }
+.todo input { margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Évaluer un modèle : métriques de classification, de régression et de clustering</h1>
+<p class="lead">Ce que mesure chaque métrique, comment la calculer sur un petit exemple, et quand l’utiliser : classification, régression, clustering, avec des images métier.</p>
+<nav class="toc" aria-label="Sommaire"><strong>Sommaire</strong><ol><li><a href="#s1">Pourquoi mesurer, et avec quoi</a></li><li><a href="#s2">Classification : la matrice de confusion</a></li><li><a href="#s3">Exactitude, précision, rappel, F1</a></li><li><a href="#s4">Le seuil : le compromis précision / rappel</a></li><li><a href="#s5">Courbe ROC et AUC</a></li><li><a href="#s6">Plus de deux classes : macro, micro, pondéré</a></li><li><a href="#s7">Régression : mesurer l’écart à une valeur</a></li><li><a href="#s8">Non supervisé : évaluer un clustering sans bonne réponse</a></li><li><a href="#s9">Inertie et méthode du coude</a></li><li><a href="#s10">Silhouette</a></li><li><a href="#s11">Quand on a des étiquettes, et les limites du clustering</a></li><li><a href="#s12">Réduction de dimension en bref</a></li><li><a href="#s13">Quelle métrique pour quel problème</a></li></ol></nav>
+</header>
+<section id="s1"><h2>Pourquoi mesurer, et avec quoi</h2><p>Un modèle n’est bon que par rapport à ce qu’on attend de lui : la métrique traduit cet objectif en un nombre.</p><figure id="fig-map"></figure><ul><li><strong>La loss n’est pas la métrique.</strong> La loss sert à entraîner (elle doit être dérivable). La métrique sert à juger, avec les mots du métier.</li><li><strong>On juge sur des données jamais vues</strong> : le jeu de test. Sinon on mesure la mémoire du modèle, pas sa capacité à généraliser.</li><li><strong>Le choix de la métrique vient du coût des erreurs</strong> : rater un incendie et déclencher une fausse alarme n’ont pas le même prix.</li><li><strong>Toujours comparer à une référence simple</strong> : prédire toujours la classe majoritaire, ou toujours la moyenne. Si le modèle ne la bat pas, il ne sert à rien.</li></ul></section><section id="s2"><h2>Classification : la matrice de confusion</h2><p>Tout part d’un tableau qui compte, pour chaque classe réelle, ce que le modèle a répondu. Pour deux classes (positif = ce qu’on cherche), il y a quatre cases.</p><figure id="fig-cm"></figure><div class="tablewrap"><table><tr><th>Case</th><th>Sens</th><th>Exemple (détection d’urgence)</th></tr><tr><td>Vrai positif (TP)</td><td>Cas réel détecté</td><td>Une vraie urgence correctement signalée</td></tr><tr><td>Faux négatif (FN)</td><td>Cas réel raté</td><td>Une urgence que le modèle n’a pas vue : la pire erreur</td></tr><tr><td>Faux positif (FP)</td><td>Fausse alarme</td><td>Un appel banal signalé comme urgence</td></tr><tr><td>Vrai négatif (TN)</td><td>Non-cas correctement écarté</td><td>Un appel banal correctement classé</td></tr></table></div><p class="say"><strong>Image métier</strong> : Un détecteur de fumée. TP : il sonne pendant un vrai incendie. FN : il reste muet pendant un incendie. FP : il sonne parce qu’on a brûlé un toast. TN : silence, tout va bien.</p><p>Exemple suivi dans toute la page : 1 000 appels, dont 50 urgences réelles. Le modèle en repère 40 (TP = 40), en rate 10 (FN = 10), déclenche 30 fausses alarmes (FP = 30), et écarte à raison 920 appels (TN = 920).</p></section><section id="s3"><h2>Exactitude, précision, rappel, F1</h2><p>Chaque métrique répond à une question différente. Avec l’exemple : TP = 40, FN = 10, FP = 30, TN = 920.</p><div class="eq"><math display="block"><mi mathvariant="normal">Exactitude</mi><mo>=</mo><mfrac><mrow><mi mathvariant="normal">TP</mi><mo>+</mo><mi mathvariant="normal">TN</mi></mrow><mrow><mi mathvariant="normal">TP</mi><mo>+</mo><mi mathvariant="normal">TN</mi><mo>+</mo><mi mathvariant="normal">FP</mi><mo>+</mo><mi mathvariant="normal">FN</mi></mrow></mfrac></math></div><p><strong>Exactitude (accuracy)</strong> : sur 1 000 appels, combien le modèle en classe-t-il correctement ? (40 + 920) / 1 000 = 0,96.</p><div class="eq"><math display="block"><mi mathvariant="normal">Précision</mi><mo>=</mo><mfrac><mrow><mi mathvariant="normal">TP</mi></mrow><mrow><mi mathvariant="normal">TP</mi><mo>+</mo><mi mathvariant="normal">FP</mi></mrow></mfrac></math></div><p><strong>Précision</strong> : quand le modèle crie « urgence », a-t-il raison ? 40 / (40 + 30) = 0,57. Autrement dit, 4 alertes sur 7 sont de vraies urgences.</p><div class="eq"><math display="block"><mi mathvariant="normal">Rappel</mi><mo>=</mo><mfrac><mrow><mi mathvariant="normal">TP</mi></mrow><mrow><mi mathvariant="normal">TP</mi><mo>+</mo><mi mathvariant="normal">FN</mi></mrow></mfrac></math></div><p><strong>Rappel (sensibilité)</strong> : parmi les vraies urgences, combien en retrouve-t-on ? 40 / (40 + 10) = 0,80. On en rate une sur cinq.</p><div class="eq"><math display="block"><mi>F1</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mo>×</mo><mi mathvariant="normal">Précision</mi><mo>×</mo><mi mathvariant="normal">Rappel</mi></mrow><mrow><mi mathvariant="normal">Précision</mi><mo>+</mo><mi mathvariant="normal">Rappel</mi></mrow></mfrac></math></div><p><strong>F1</strong> : un seul nombre qui équilibre précision et rappel. C’est la moyenne harmonique : elle est tirée vers le bas dès que l’une des deux est mauvaise. Ici 2 × 0,57 × 0,80 / (0,57 + 0,80) = 0,67.</p><div class="tablewrap"><table><tr><th>Métrique</th><th>Question posée</th><th>À privilégier quand</th><th>Image métier</th></tr><tr><td>Exactitude</td><td>Quelle part de réponses justes ?</td><td>Classes équilibrées et erreurs de coût égal</td><td>Note moyenne à un QCM</td></tr><tr><td>Précision</td><td>Mes alertes sont-elles fiables ?</td><td>Une fausse alerte coûte cher</td><td>Filtre anti-spam : ne pas jeter un vrai mail</td></tr><tr><td>Rappel</td><td>Ai-je trouvé tous les vrais cas ?</td><td>Rater un cas est grave</td><td>Dépistage médical, détecteur d’incendie, détection de fraude</td></tr><tr><td>F1</td><td>Bon équilibre des deux ?</td><td>Besoin d’un compromis, classes déséquilibrées</td><td>Moteur de recherche : trouver l’essentiel sans noyer l’utilisateur</td></tr><tr><td>Spécificité</td><td>Les non-cas sont-ils bien écartés ?</td><td>On veut peu de fausses alarmes</td><td>Test de grossesse : ne pas annoncer à tort</td></tr></table></div><p class="say">Le piège de l’exactitude : un modèle qui répond toujours « pas urgence » obtient 95 % d’exactitude sur nos 1 000 appels (950 appels banals sur 1 000) mais un rappel de 0 %. Il est inutile et pourtant « bon » selon l’exactitude.</p></section><section id="s4"><h2>Le seuil : le compromis précision / rappel</h2><p>Un modèle de classification produit un score entre 0 et 1. C’est nous qui fixons le seuil au-dessus duquel on déclare « positif ». Le déplacer échange précision contre rappel.</p><div class="tablewrap"><table><tr><th>Seuil</th><th>TP</th><th>FP</th><th>FN</th><th>Précision</th><th>Rappel</th></tr><tr><td>0,7 (strict)</td><td>30</td><td>8</td><td>20</td><td>0,79</td><td>0,60</td></tr><tr><td>0,5</td><td>40</td><td>30</td><td>10</td><td>0,57</td><td>0,80</td></tr><tr><td>0,3</td><td>46</td><td>90</td><td>4</td><td>0,34</td><td>0,92</td></tr><tr><td>0,1 (très permissif)</td><td>49</td><td>250</td><td>1</td><td>0,16</td><td>0,98</td></tr></table></div><figure id="fig-pr"></figure><p class="say"><strong>Image métier</strong> : Un contrôle de sécurité à l’aéroport. Si on règle le portique très sensible, personne de dangereux ne passe (rappel élevé), mais on fouille beaucoup de voyageurs pour rien (précision faible). Réglé plus mollement, on fouille peu mais on risque d’en laisser passer.</p><ul><li>Pour les urgences médicales, on abaisse le seuil : on accepte plus de fausses alarmes pour ne rien rater.</li><li>Pour un filtre anti-spam, on le relève : mieux vaut laisser passer un spam que perdre un mail important.</li><li>Le seuil se règle sur le jeu de validation, jamais sur le test.</li></ul></section><section id="s5"><h2>Courbe ROC et AUC</h2><p>La courbe ROC compare, pour tous les seuils possibles, le taux de vrais positifs (le rappel) au taux de faux positifs. L’AUC est l’aire sous cette courbe.</p><figure id="fig-roc"></figure><ul><li><strong>Taux de faux positifs</strong> = FP / (FP + TN) : la part des non-cas que l’on signale à tort.</li><li><strong>AUC = 0,5</strong> : le modèle ne fait pas mieux que le hasard (la diagonale). <strong>AUC = 1</strong> : modèle parfait.</li><li><strong>Lecture intuitive</strong> : l’AUC est la probabilité qu’un cas positif tiré au hasard ait un meilleur score qu’un cas négatif tiré au hasard.</li><li><strong>Avantage</strong> : elle compare des modèles sans choisir de seuil. <strong>Limite</strong> : avec des classes très déséquilibrées elle paraît trop rassurante ; on regarde alors aussi la courbe précision-rappel (PR-AUC).</li></ul><p class="say"><strong>Image métier</strong> : Un jury qui classe des candidats : l’AUC dit si, globalement, les bons candidats sont classés avant les mauvais, avant même de décider combien on en recrute.</p></section><section id="s6"><h2>Plus de deux classes : macro, micro, pondéré</h2><p>Avec trois classes (rendez-vous, réclamation, urgence), la matrice devient 3×3. On calcule précision et rappel pour chaque classe, puis on moyenne.</p><figure id="fig-cm3"></figure><div class="tablewrap"><table><tr><th>Classe</th><th>Précision</th><th>Rappel</th><th>F1</th></tr><tr><td>Rendez-vous/infos</td><td>0,95</td><td>0,95</td><td>0,95</td></tr><tr><td>Réclamation</td><td>0,84</td><td>0,83</td><td>0,83</td></tr><tr><td>Douleur/urgence</td><td>0,80</td><td>0,80</td><td>0,80</td></tr></table></div><div class="tablewrap"><table><tr><th>Moyenne</th><th>Calcul</th><th>Valeur ici</th><th>À utiliser quand</th></tr><tr><td>Macro</td><td>Moyenne simple des classes</td><td>F1 macro = 0,86</td><td>Chaque classe compte autant, même les rares (notre cas)</td></tr><tr><td>Pondérée</td><td>Moyenne pondérée par la taille des classes</td><td>proche de la micro</td><td>On veut refléter la fréquence réelle</td></tr><tr><td>Micro</td><td>On additionne tous les TP, FP, FN puis on calcule</td><td>= exactitude = 0,91</td><td>Vue globale, dominée par les classes fréquentes</td></tr></table></div><p>Ici la classe « rendez-vous » représente 600 appels sur 900 : elle tire l’exactitude vers le haut (0,91) alors que l’urgence, rare, est plus faible (0,80). Le F1 macro, 0,86, le montre mieux.</p><pre><code>from sklearn.metrics import (confusion_matrix, classification_report,
+                             roc_auc_score, average_precision_score)
+
+y_pred = (proba &gt;= 0.30).astype(int)               # le seuil est notre choix
+print(confusion_matrix(y_true, y_pred))
+print(classification_report(y_true, y_pred))       # précision, rappel, F1 par classe + moyennes
+print(roc_auc_score(y_true, proba), average_precision_score(y_true, proba))</code></pre></section><section id="s7"><h2>Régression : mesurer l’écart à une valeur</h2><p>En régression on prédit un nombre. On mesure l’écart entre la valeur réelle y et la valeur prédite ŷ. Exemple : prix de 5 logements en milliers d’euros.</p><figure id="fig-reg"></figure><div class="tablewrap"><table><tr><th>Logement</th><th>Prix réel</th><th>Prix prédit</th><th>Erreur</th><th>Erreur absolue</th><th>Erreur au carré</th></tr><tr><td>A</td><td>200</td><td>210</td><td>+10</td><td>10</td><td>100</td></tr><tr><td>B</td><td>250</td><td>240</td><td>−10</td><td>10</td><td>100</td></tr><tr><td>C</td><td>300</td><td>330</td><td>+30</td><td>30</td><td>900</td></tr><tr><td>D</td><td>350</td><td>340</td><td>−10</td><td>10</td><td>100</td></tr><tr><td>E</td><td>400</td><td>380</td><td>−20</td><td>20</td><td>400</td></tr></table></div><div class="eq"><math display="block"><mi mathvariant="normal">MAE</mi><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>n</mi></mrow></mfrac><munder><mo>∑</mo><mi>i</mi></munder><mo>|</mo><mi>y</mi><mo>−</mo><mover><mi>y</mi><mo>^</mo></mover><mo>|</mo></math></div><p><strong>MAE</strong> (erreur absolue moyenne) : l’erreur typique, dans l’unité de la cible. (10 + 10 + 30 + 10 + 20) / 5 = 16 k€. Le modèle se trompe en moyenne de 16 000 €.</p><div class="eq"><math display="block"><mi mathvariant="normal">RMSE</mi><mo>=</mo><msqrt><mfrac><mrow><mn>1</mn></mrow><mrow><mi>n</mi></mrow></mfrac><munder><mo>∑</mo><mi>i</mi></munder><msup><mrow><mo>(</mo><mi>y</mi><mo>−</mo><mover><mi>y</mi><mo>^</mo></mover><mo>)</mo></mrow><mn>2</mn></msup></msqrt></math></div><p><strong>RMSE</strong> : on élève les erreurs au carré, on moyenne, puis on prend la racine. Résultat dans la même unité : √(1 600 / 5) = √320 ≈ 17,9 k€. Il pénalise davantage les grosses erreurs (ici le logement C).</p><div class="eq"><math display="block"><msup><mi>R</mi><mn>2</mn></msup><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><munder><mo>∑</mo><mi>i</mi></munder><msup><mrow><mo>(</mo><mi>y</mi><mo>−</mo><mover><mi>y</mi><mo>^</mo></mover><mo>)</mo></mrow><mn>2</mn></msup></mrow><mrow><munder><mo>∑</mo><mi>i</mi></munder><msup><mrow><mo>(</mo><mi>y</mi><mo>−</mo><mover><mi>y</mi><mo>¯</mo></mover><mo>)</mo></mrow><mn>2</mn></msup></mrow></mfrac></math></div><p><strong>R²</strong> : la part de la variabilité des prix que le modèle explique. Ici : somme des carrés des erreurs = 1 600, variabilité autour de la moyenne (300) = 25 000, donc R² = 1 − 1 600 / 25 000 = 0,94. 1 = parfait, 0 = pas mieux que prédire la moyenne, négatif = pire que la moyenne.</p><div class="tablewrap"><table><tr><th>Métrique</th><th>Unité</th><th>À privilégier quand</th><th>Image métier</th></tr><tr><td>MAE</td><td>Celle de la cible</td><td>Erreur typique à expliquer à un non-spécialiste, valeurs aberrantes à ne pas surpondérer</td><td>« Le livreur arrive avec 6 minutes d’écart en moyenne »</td></tr><tr><td>RMSE</td><td>Celle de la cible</td><td>Les grosses erreurs sont particulièrement coûteuses</td><td>Prévision de consommation d’électricité : un gros écart déséquilibre le réseau</td></tr><tr><td>R²</td><td>Sans unité</td><td>Comparer à la référence « toujours la moyenne »</td><td>« Le modèle explique 94 % des variations de prix »</td></tr><tr><td>MAPE</td><td>Pourcentage</td><td>Les ordres de grandeur varient beaucoup</td><td>« On se trompe de 5 % sur le prix » (ici 5,4 %). Problème si la vraie valeur est proche de 0</td></tr></table></div><ul><li>Une même erreur de 10 k€ n’a pas le même poids sur un studio à 100 k€ et sur une villa à 1 M€ : c’est pourquoi on regarde aussi l’erreur relative.</li><li>Comme pour la classification, on compare à une référence simple : prédire toujours la moyenne.</li><li>On ne juge jamais un modèle de régression sur ses données d’entraînement.</li></ul><pre><code>from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+
+mae = mean_absolute_error(y_true, y_pred)
+rmse = mean_squared_error(y_true, y_pred) ** 0.5
+r2 = r2_score(y_true, y_pred)</code></pre></section><section id="s8"><h2>Non supervisé : évaluer un clustering sans bonne réponse</h2><p>En clustering il n’y a pas d’étiquette : le modèle regroupe des données qui se ressemblent, et personne ne dit si le résultat est « juste ». On évalue donc de trois façons.</p><div class="tablewrap"><table><tr><th>Famille</th><th>Principe</th><th>Exemples</th></tr><tr><td>Interne</td><td>Mesurer la qualité des groupes à partir des données seules : groupes compacts et bien séparés</td><td>Inertie, silhouette, Davies-Bouldin, Calinski-Harabasz</td></tr><tr><td>Externe</td><td>Comparer à de vraies étiquettes quand on en possède (benchmarks, vérification)</td><td>ARI, NMI, pureté</td></tr><tr><td>Métier</td><td>Les groupes ont-ils un sens et sont-ils utiles ? Sont-ils stables d’un tirage à l’autre ?</td><td>Profil de chaque groupe, relance avec d’autres seeds, avis d’experts</td></tr></table></div><p class="say"><strong>Image métier</strong> : Un magasin segmente ses clients sans savoir à l’avance combien de profils existent. Aucune réponse officielle : on juge si les groupes sont nets, et surtout si l’équipe marketing peut agir dessus.</p><figure id="fig-clusters"></figure></section><section id="s9"><h2>Inertie et méthode du coude</h2><p>Avec k-means, on choisit le nombre de groupes k. L’inertie mesure la compacité : la somme des distances au carré entre chaque point et le centre de son groupe.</p><div class="eq"><math display="block"><mi mathvariant="normal">Inertie</mi><mo>=</mo><munder><mo>∑</mo><mi>k</mi></munder><munder><mo>∑</mo><mrow><mi>x</mi><mo>∈</mo><msub><mi>C</mi><mi>k</mi></msub></mrow></munder><msup><mrow><mo>‖</mo><mi>x</mi><mo>−</mo><msub><mi>μ</mi><mi>k</mi></msub><mo>‖</mo></mrow><mn>2</mn></msup></math></div><p>Plus on ajoute de groupes, plus l’inertie baisse (avec autant de groupes que de points elle serait nulle). On cherche le coude : le k après lequel le gain devient faible.</p><figure id="fig-elbow"></figure><p class="say"><strong>Image métier</strong> : Placer des entrepôts pour livrer des clients. Un entrepôt de plus réduit beaucoup la distance moyenne au début, puis de moins en moins : au-delà du coude, l’entrepôt supplémentaire ne justifie plus son coût.</p><ul><li>Le coude est souvent flou : on le confirme avec la silhouette.</li><li>L’inertie dépend de l’échelle des variables : on standardise avant de faire tourner k-means.</li></ul></section><section id="s10"><h2>Silhouette</h2><p>La silhouette note chaque point : est-il plus proche de son groupe que des autres groupes ? Pour un point, a = distance moyenne aux autres points de son groupe, b = distance moyenne aux points du groupe voisin le plus proche.</p><div class="eq"><math display="block"><mi>s</mi><mo>=</mo><mfrac><mrow><mi>b</mi><mo>−</mo><mi>a</mi></mrow><mrow><mi mathvariant="normal">max</mi><mo>(</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo>)</mo></mrow></mfrac></math></div><div class="tablewrap"><table><tr><th>Cas</th><th>a</th><th>b</th><th>Silhouette</th><th>Lecture</th></tr><tr><td>Point bien rangé</td><td>2</td><td>5</td><td>(5 − 2) / 5 = 0,6</td><td>Il est loin des autres groupes</td></tr><tr><td>Point à la frontière</td><td>4</td><td>4,2</td><td>(4,2 − 4) / 4,2 ≈ 0,05</td><td>On hésite entre deux groupes</td></tr><tr><td>Point mal rangé</td><td>5</td><td>2</td><td>(2 − 5) / 5 = −0,6</td><td>Il serait mieux dans le groupe voisin</td></tr></table></div><figure id="fig-sil"></figure><ul><li>La silhouette moyenne va de −1 à 1. Proche de 1 : groupes nets. Proche de 0 : groupes qui se chevauchent. Négatif : points mal affectés.</li><li>Ici k = 4 donne la meilleure silhouette (0,66), ce qui confirme le coude : on retient 4 groupes.</li><li><strong>Davies-Bouldin</strong> (plus petit = mieux) et <strong>Calinski-Harabasz</strong> (plus grand = mieux) répondent à la même idée : groupes compacts et éloignés les uns des autres.</li></ul><p class="say"><strong>Image métier</strong> : Des élèves répartis en groupes de travail. Un élève à silhouette élevée est à l’aise dans son groupe ; un élève à silhouette négative aurait plutôt sa place dans le groupe d’à côté.</p></section><section id="s11"><h2>Quand on a des étiquettes, et les limites du clustering</h2><p>Si l’on possède de vraies étiquettes (pour valider un algorithme, par exemple), on compare les groupes trouvés aux classes connues.</p><div class="tablewrap"><table><tr><th>Métrique</th><th>Lecture</th><th>Valeurs</th></tr><tr><td>ARI (Adjusted Rand Index)</td><td>Accord entre deux partitions, corrigé du hasard ; peu importe le nom des groupes</td><td>1 = identiques, 0 = hasard, négatif = pire que le hasard</td></tr><tr><td>NMI (information mutuelle normalisée)</td><td>Quantité d’information partagée entre groupes et classes</td><td>De 0 à 1</td></tr><tr><td>Pureté</td><td>Part de chaque groupe occupée par sa classe dominante</td><td>De 0 à 1, favorise les groupes très nombreux</td></tr></table></div><ul><li><strong>Standardiser les variables</strong> : sinon la variable aux grandes valeurs (le salaire en euros) écrase les autres (l’âge).</li><li><strong>k-means suppose des groupes plutôt ronds</strong> et de tailles voisines ; DBSCAN détecte des formes libres et isole le bruit.</li><li><strong>Relancer plusieurs fois</strong> avec des initialisations différentes (<code>n_init</code>) : un bon clustering est stable.</li><li><strong>Un bon score n’est pas un bon sens métier</strong> : on profile chaque groupe (âge moyen, panier moyen) et on vérifie qu’il est utile.</li><li><strong>Une silhouette basse n’est pas un échec</strong> si les données n’ont pas de groupes naturels : c’est une information.</li></ul><pre><code>from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score, adjusted_rand_score
+from sklearn.preprocessing import StandardScaler
+
+X = StandardScaler().fit_transform(X)
+for k in range(2, 9):
+    km = KMeans(n_clusters=k, n_init=10, random_state=0).fit(X)
+    print(k, km.inertia_, silhouette_score(X, km.labels_))
+
+# avec de vraies étiquettes y_true :
+# adjusted_rand_score(y_true, km.labels_)</code></pre></section><section id="s12"><h2>Réduction de dimension en bref</h2><p>Réduire la dimension, c’est résumer beaucoup de variables en peu de variables, sans perdre l’essentiel.</p><div class="tablewrap"><table><tr><th>Méthode</th><th>Idée</th><th>Comment juger</th></tr><tr><td>PCA</td><td>Crée de nouveaux axes qui capturent le plus de variabilité</td><td>Variance expliquée cumulée : on garde assez d’axes pour atteindre par exemple 95 %</td></tr><tr><td>t-SNE, UMAP</td><td>Projettent en 2D pour visualiser des groupes</td><td>Outil de visualisation : on ne lit pas les distances comme des mesures exactes</td></tr></table></div><p class="say"><strong>Image métier</strong> : Résumer un bulletin de 20 notes en 2 profils (littéraire, scientifique) : on perd un peu de détail, mais on voit mieux les élèves entre eux.</p><pre><code>from sklearn.decomposition import PCA
+pca = PCA(n_components=0.95).fit(X)       # garder 95 % de la variance
+print(pca.n_components_, pca.explained_variance_ratio_.cumsum())</code></pre></section><section id="s13"><h2>Quelle métrique pour quel problème</h2><div class="tablewrap"><table><tr><th>Situation</th><th>Métrique</th></tr><tr><td>Rater un cas est grave (santé, incendie, fraude)</td><td>Rappel, avec un seuil abaissé</td></tr><tr><td>Une fausse alerte coûte cher (spam, blocage d’une carte)</td><td>Précision, avec un seuil relevé</td></tr><tr><td>Besoin d’un équilibre</td><td>F1</td></tr><tr><td>Classes très déséquilibrées</td><td>F1 macro, rappel par classe, PR-AUC ; pas l’exactitude seule</td></tr><tr><td>Comparer deux modèles sans choisir de seuil</td><td>AUC ROC ou PR-AUC</td></tr><tr><td>Plusieurs classes à égalité d’importance</td><td>F1 macro et matrice de confusion</td></tr><tr><td>Régression : erreur typique en unités</td><td>MAE ; RMSE si les grosses erreurs sont graves</td></tr><tr><td>Régression : part de variation expliquée</td><td>R², comparé à la référence « toujours la moyenne »</td></tr><tr><td>Régression : erreur relative</td><td>MAPE (attention aux valeurs proches de zéro)</td></tr><tr><td>Clustering : choisir k</td><td>Coude de l’inertie et silhouette moyenne</td></tr><tr><td>Clustering avec étiquettes disponibles</td><td>ARI, NMI</td></tr><tr><td>Clustering : décider si c’est utile</td><td>Profil des groupes et stabilité</td></tr></table></div><p><strong>Trois réflexes à garder.</strong> 1) Définir le coût des erreurs avant de choisir la métrique. 2) Comparer à une référence simple. 3) Juger sur des données jamais vues.</p></section>
+</main>
+<script>
+(function () {
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function defs(id) {
+    return '<defs><marker id="' + id + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker></defs>';
+  }
+  function txt(x, y, s, cls, anchor, size) {
+    return '<text x="' + x + '" y="' + y + '" class="' + cls + '"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + (size ? ' font-size="' + size + '"' : '') + '>' + esc(s) + '</text>';
+  }
+  function box(cx, cy, w, h, main, name, lines, dy) {
+    var n = lines.length;
+    var d = (dy !== undefined) ? dy : (n ? -4 - 4 * (n - 1) : 5);
+    var cls = main === 'dash' ? 'bd' : (main ? 'ba' : 'bx');
+    var out = '<rect class="' + cls + '" x="' + (cx - w / 2) + '" y="' + (cy - h / 2) + '" width="' + w + '" height="' + h + '" rx="8"/>';
+    out += txt(cx, cy + d, name, 't n', 'middle', 13);
+    for (var i = 0; i < n; i++) out += txt(cx, cy + d + 18 + 16 * i, lines[i], 'q', 'middle', 11.5);
+    return out;
+  }
+  function svg(vb, label, id, inner) {
+    return '<svg viewBox="' + vb + '" role="img" aria-label="' + esc(label) + '">' + defs(id) + inner + '</svg>';
+  }
+  function title(s) { return txt(24, 32, s, 't n', null, 15); }
+
+
+  function fr(v) { return String(v).replace('.', ','); }
+  function chart(id, ttl, o) {
+    var L = 78, R = 700, T = 78, B = 282, H = o.H || 352, p = '';
+    function X(v) { return L + (v - o.xmin) / (o.xmax - o.xmin) * (R - L); }
+    function Y(v) { return B - (v - o.ymin) / (o.ymax - o.ymin) * (B - T); }
+    o.yt.forEach(function (t) { p += '<line class="' + (t === o.ymin ? 'axis' : 'grid') + '" x1="' + L + '" x2="' + R + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/>' + txt(L - 8, Y(t) + 4, fr(t), 'q', 'end', 11.5); });
+    o.xt.forEach(function (t) { p += txt(X(t), B + 18, fr(t), 'q', 'middle', 11.5); });
+    p += '<line class="axis" x1="' + L + '" x2="' + L + '" y1="' + T + '" y2="' + B + '"/>';
+    p += txt((L + R) / 2, B + 38, o.xl, 'q', 'middle', 12) + txt(24, T - 14, o.yl, 'q', null, 12);
+    (o.extra || []).forEach(function (e) { p += '<path d="M' + e.pts.map(function (q) { return X(q[0]) + ' ' + Y(q[1]); }).join('L') + '" fill="none" stroke="var(--edge)" stroke-width="1.25" stroke-dasharray="5 4"/>'; if (e.label) p += txt(X(e.lx), Y(e.ly), e.label, 'q', e.anchor || null, 11.5); });
+    var s = o.pts;
+    p += '<path d="M' + s.map(function (q) { return X(q[0]) + ' ' + Y(q[1]); }).join('L') + '" fill="none" stroke="var(--accent)" stroke-width="2"/>';
+    s.forEach(function (q, i) {
+      p += '<circle cx="' + X(q[0]) + '" cy="' + Y(q[1]) + '" r="4.5" fill="var(--accent)"><title>' + esc((o.names ? o.names[i] + ' : ' : '') + fr(q[0]) + ' ; ' + fr(q[1])) + '</title></circle>';
+      if (o.names) p += txt(X(q[0]) + (o.dx || 8), Y(q[1]) + (o.dy || -8), o.names[i], 't', null, 11.5);
+    });
+    if (o.hl !== undefined) { var q = s[o.hl]; p += '<circle cx="' + X(q[0]) + '" cy="' + Y(q[1]) + '" r="9" fill="none" stroke="var(--accent)" stroke-width="2"/>'; if (o.hlText) p += o.hlLeft ? txt(X(q[0]) - 16, Y(q[1]) + 24, o.hlText, 't n', 'end', 12) : txt(X(q[0]) + 16, Y(q[1]) + 22, o.hlText, 't n', null, 12); }
+    p += txt(24, H - 10, o.foot, 'q', null, 11.5);
+    document.getElementById(id).innerHTML = svg('0 0 760 ' + H, ttl, id + '-a', title(ttl) + p) + '<figcaption>' + o.cap + '</figcaption>';
+  }
+
+  /* carte des familles */
+  (function () {
+    var W = 216, H = 112, cs = [124, 380, 636], cy = 128, u = 'url(#mp-arrow)';
+    var p = box(cs[0], cy, W, H, true, 'Classification', ['prédire une catégorie', 'exactitude, précision, rappel,', 'F1, matrice, ROC / AUC'], -26);
+    p += box(cs[1], cy, W, H, false, 'Régression', ['prédire un nombre', 'MAE, RMSE, R², MAPE', ''], -26);
+    p += box(cs[2], cy, W, H, false, 'Clustering', ['regrouper sans étiquette', 'inertie, silhouette,', 'ARI, NMI'], -26);
+    p += txt(124, 62, 'Supervisé', 'q', 'middle', 12) + txt(380, 62, 'Supervisé', 'q', 'middle', 12) + txt(636, 62, 'Non supervisé', 'q', 'middle', 12);
+    p += txt(24, 216, 'On choisit la famille de métriques selon la tâche, puis la métrique selon le coût des erreurs.', 'q', null, 11.5);
+    document.getElementById('fig-map').innerHTML = svg('0 0 760 236', 'Trois familles de tâches, trois familles de métriques', 'mp-arrow', title('Trois familles de tâches, trois familles de métriques') + p) + '<figcaption>Quelle métrique pour quelle tâche.</figcaption>';
+  })();
+
+  /* matrice 2x2 */
+  (function () {
+    var x0 = 230, y0 = 92, cw = 200, ch = 92, p = '';
+    p += txt(x0 + cw, 62, 'Réponse du modèle', 'q', 'middle', 12);
+    p += txt(x0 + cw / 2, 82, 'Urgence', 't n', 'middle', 13) + txt(x0 + cw * 1.5, 82, 'Pas urgence', 't n', 'middle', 13);
+    p += txt(24, y0 + ch / 2 - 4, 'Réalité :', 'q', null, 12) + txt(24, y0 + ch / 2 + 14, 'urgence', 't n', null, 13);
+    p += txt(24, y0 + ch * 1.5 - 4, 'Réalité :', 'q', null, 12) + txt(24, y0 + ch * 1.5 + 14, 'pas urgence', 't n', null, 13);
+    function cell(c, r, cls, name, n, sub) {
+      var x = x0 + c * cw, y = y0 + r * ch;
+      return '<rect class="' + cls + '" x="' + x + '" y="' + y + '" width="' + (cw - 8) + '" height="' + (ch - 8) + '" rx="8"/>' + txt(x + (cw - 8) / 2, y + 34, n, 't n', 'middle', 26) + txt(x + (cw - 8) / 2, y + 56, name, 't', 'middle', 13) + txt(x + (cw - 8) / 2, y + 74, sub, 'q', 'middle', 11.5);
+    }
+    p += cell(0, 0, 'ba', 'Vrai positif (TP)', '40', 'urgences détectées');
+    p += cell(1, 0, 'bx', 'Faux négatif (FN)', '10', 'urgences ratées');
+    p += cell(0, 1, 'bx', 'Faux positif (FP)', '30', 'fausses alarmes');
+    p += cell(1, 1, 'ba', 'Vrai négatif (TN)', '920', 'appels banals écartés');
+    p += txt(24, 304, 'En bleu : les bonnes réponses (diagonale). Les deux autres cases sont les erreurs, et elles ne coûtent pas le même prix.', 'q', null, 11.5);
+    document.getElementById('fig-cm').innerHTML = svg('0 0 760 324', 'Quatre cases pour 1 000 appels : 40 urgences trouvées, 10 ratées', 'cm-a', title('Quatre cases pour 1 000 appels : 40 urgences trouvées, 10 ratées') + p) + '<figcaption>Matrice de confusion de l’exemple : 1 000 appels, 50 urgences réelles.</figcaption>';
+  })();
+
+  /* PR */
+  chart('fig-pr', 'Plus on abaisse le seuil, plus le rappel monte et plus la précision chute', {
+    xmin: 0, xmax: 1, ymin: 0, ymax: 1, xt: [0, 0.2, 0.4, 0.6, 0.8, 1], yt: [0, 0.2, 0.4, 0.6, 0.8, 1], xl: 'Rappel', yl: 'Précision',
+    pts: [[0.60, 0.79], [0.80, 0.57], [0.92, 0.34], [0.98, 0.16]], names: ['seuil 0,7', 'seuil 0,5', 'seuil 0,3', 'seuil 0,1'], dx: 10, dy: -10,
+    hl: 2, hlLeft: true, hlText: 'urgences : zone visée (seuil bas)',
+    extra: [{ pts: [[0, 0.05], [1, 0.05]], label: 'hasard : 0,05', lx: 0.02, ly: 0.09 }],
+    foot: 'Exemple des 1 000 appels (50 urgences). La ligne pointillée est la précision d’un tirage au hasard.', cap: 'Courbe précision-rappel de l’exemple.'
+  });
+  /* ROC */
+  chart('fig-roc', 'La courbe ROC s’éloigne de la diagonale quand le modèle est bon', {
+    xmin: 0, xmax: 1, ymin: 0, ymax: 1, xt: [0, 0.2, 0.4, 0.6, 0.8, 1], yt: [0, 0.2, 0.4, 0.6, 0.8, 1], xl: 'Taux de faux positifs', yl: 'Taux de vrais positifs (rappel)',
+    pts: [[0, 0], [0.008, 0.60], [0.032, 0.80], [0.095, 0.92], [0.263, 0.98], [1, 1]], names: ['', 'seuil 0,7', 'seuil 0,5', 'seuil 0,3', 'seuil 0,1', ''], dx: 12, dy: 16,
+    extra: [{ pts: [[0, 0], [1, 1]], label: 'hasard (AUC 0,5)', lx: 0.55, ly: 0.47 }],
+    foot: 'Mêmes seuils que le tableau précédent ; les points reliés par segments donnent une courbe approchée.', cap: 'Courbe ROC de l’exemple (approchée par 4 seuils).'
+  });
+
+  /* matrice 3x3 */
+  (function () {
+    var cls = ['Rendez-vous', 'Réclamation', 'Urgence'], m = [[570, 20, 10], [25, 165, 10], [8, 12, 80]], tot = [600, 200, 100];
+    var x0 = 200, y0 = 96, cw = 150, ch = 62, p = '';
+    p += txt(x0 + cw * 1.5, 62, 'Réponse du modèle', 'q', 'middle', 12);
+    cls.forEach(function (c, j) { p += txt(x0 + cw * j + (cw - 8) / 2, 84, c, 't n', 'middle', 12.5); });
+    cls.forEach(function (c, i) {
+      p += txt(24, y0 + ch * i + ch / 2 + 4, c, 't n', null, 12.5);
+      m[i].forEach(function (v, j) {
+        var x = x0 + cw * j, y = y0 + ch * i, a = i === j ? 0.28 : Math.min(0.45, 0.06 + v / tot[i] * 1.2);
+        p += '<rect x="' + x + '" y="' + y + '" width="' + (cw - 8) + '" height="' + (ch - 8) + '" rx="8" fill="var(--accent)" fill-opacity="' + (i === j ? 0.2 : a * 0.5) + '" stroke="' + (i === j ? 'var(--accent)' : 'var(--edge)') + '" stroke-width="' + (i === j ? 2 : 1) + '"/>' + txt(x + (cw - 8) / 2, y + 36, v, 't n', 'middle', 20);
+      });
+      p += txt(x0 + cw * 3 + 6, y0 + ch * i + ch / 2 + 4, tot[i] + ' réels', 'q', null, 11.5);
+    });
+    p += txt(24, 306, 'Diagonale = bonnes réponses. Ligne Urgence : sur 100 urgences, 80 trouvées, 20 prises pour autre chose.', 'q', null, 11.5);
+    document.getElementById('fig-cm3').innerHTML = svg('0 0 760 326', 'Matrice 3×3 : l’urgence est la classe la moins bien reconnue', 'cm3-a', title('Matrice 3×3 : l’urgence est la classe la moins bien reconnue') + p) + '<figcaption>Matrice de confusion à trois classes (900 appels).</figcaption>';
+  })();
+
+  /* régression */
+  (function () {
+    var d = [['A', 200, 210], ['B', 250, 240], ['C', 300, 330], ['D', 350, 340], ['E', 400, 380]], L = 78, R = 700, T = 76, B = 282, p = '';
+    function X(v) { return L + (v - 180) / 240 * (R - L); }
+    function Y(v) { return B - (v - 180) / 240 * (B - T); }
+    [200, 250, 300, 350, 400].forEach(function (t) { p += '<line class="grid" x1="' + L + '" x2="' + R + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/>' + txt(L - 8, Y(t) + 4, t, 'q', 'end', 11.5) + txt(X(t), B + 18, t, 'q', 'middle', 11.5); });
+    p += '<line class="axis" x1="' + L + '" x2="' + L + '" y1="' + T + '" y2="' + B + '"/><line class="axis" x1="' + L + '" x2="' + R + '" y1="' + B + '" y2="' + B + '"/>';
+    p += '<line x1="' + X(180) + '" y1="' + Y(180) + '" x2="' + X(420) + '" y2="' + Y(420) + '" stroke="var(--edge)" stroke-width="1.25" stroke-dasharray="5 4"/>' + txt(X(335), Y(296), 'prédiction parfaite', 'q', null, 11.5);
+    d.forEach(function (r) {
+      var e = r[2] - r[1];
+      p += '<line x1="' + X(r[1]) + '" y1="' + Y(r[1]) + '" x2="' + X(r[1]) + '" y2="' + Y(r[2]) + '" stroke="var(--accent)" stroke-width="2"/><circle cx="' + X(r[1]) + '" cy="' + Y(r[2]) + '" r="5" fill="var(--accent)"/>' + txt(X(r[1]) + 10, Y(r[2]) + (e > 0 ? -6 : 16), r[0] + ' : ' + (e > 0 ? '+' : '−') + Math.abs(e), 't', null, 11.5);
+    });
+    p += txt((L + R) / 2, B + 38, 'Prix réel (k€)', 'q', 'middle', 12) + txt(24, T - 14, 'Prix prédit (k€)', 'q', null, 12);
+    p += txt(24, 336, 'Le trait vertical est l’erreur de chaque logement : MAE = 16 k€, RMSE ≈ 17,9 k€. Le logement C pèse le plus dans la RMSE.', 'q', null, 11.5);
+    document.getElementById('fig-reg').innerHTML = svg('0 0 760 352', 'Chaque trait est une erreur ; la MAE moyenne ces traits', 'rg-a', title('Chaque trait est une erreur ; la MAE moyenne ces traits') + p) + '<figcaption>Prix réel contre prix prédit pour 5 logements.</figcaption>';
+  })();
+
+  /* deux clusterings */
+  (function () {
+    var seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; }
+    function panel(x0, centers, spread, ttl, sub) {
+      var p = '<rect class="bx" x="' + x0 + '" y="64" width="340" height="190" rx="8"/>' + txt(x0 + 170, 52, ttl, 't n', 'middle', 13) + txt(x0 + 170, 276, sub, 'q', 'middle', 11.5);
+      centers.forEach(function (c, k) {
+        for (var i = 0; i < 16; i++) {
+          var x = x0 + c[0] + rnd() * spread * 2, y = 64 + c[1] + rnd() * spread * 1.5;
+          if (k === 0) p += '<circle cx="' + x + '" cy="' + y + '" r="4" fill="var(--accent)" fill-opacity="0.8"/>';
+          else if (k === 1) p += '<rect x="' + (x - 3.5) + '" y="' + (y - 3.5) + '" width="7" height="7" fill="var(--quiet)" fill-opacity="0.8"/>';
+          else p += '<path d="M' + x + ' ' + (y - 5) + 'L' + (x + 5) + ' ' + y + 'L' + x + ' ' + (y + 5) + 'L' + (x - 5) + ' ' + y + 'z" fill="var(--ink)" fill-opacity="0.75"/>';
+        }
+      });
+      return p;
+    }
+    var p = panel(24, [[70, 55], [250, 60], [160, 140]], 24, 'Groupes nets : silhouette ≈ 0,7', 'compacts et bien séparés');
+    p += panel(396, [[130, 80], [200, 90], [165, 125]], 52, 'Groupes qui se chevauchent : silhouette ≈ 0,1', 'les frontières sont floues');
+    document.getElementById('fig-clusters').innerHTML = svg('0 0 760 296', 'Une bonne silhouette correspond à des groupes compacts et séparés', 'cl-a', title('Une bonne silhouette correspond à des groupes compacts et séparés') + p) + '<figcaption>Les formes distinguent les groupes ; deux clusterings du même type de données (valeurs illustratives).</figcaption>';
+  })();
+
+  chart('fig-elbow', 'L’inertie baisse vite jusqu’à k = 4, puis le gain devient faible', {
+    xmin: 1, xmax: 8, ymin: 0, ymax: 1000, xt: [1, 2, 3, 4, 5, 6, 7, 8], yt: [0, 250, 500, 750, 1000], xl: 'Nombre de groupes k', yl: 'Inertie',
+    pts: [[1, 1000], [2, 520], [3, 300], [4, 210], [5, 175], [6, 155], [7, 142], [8, 133]], hl: 3, hlText: 'le coude : k = 4',
+    foot: 'Valeurs illustratives (k-means sur des données standardisées).', cap: 'Méthode du coude.'
+  });
+  chart('fig-sil', 'La silhouette moyenne est la plus haute pour k = 4', {
+    xmin: 2, xmax: 8, ymin: 0, ymax: 1, xt: [2, 3, 4, 5, 6, 7, 8], yt: [0, 0.2, 0.4, 0.6, 0.8, 1], xl: 'Nombre de groupes k', yl: 'Silhouette moyenne',
+    pts: [[2, 0.52], [3, 0.58], [4, 0.66], [5, 0.55], [6, 0.49], [7, 0.44], [8, 0.41]], hl: 2, hlText: 'meilleur : k = 4',
+    foot: 'Même exemple que le coude : les deux critères désignent k = 4.', cap: 'Silhouette moyenne selon k.'
+  });
+
+})();
+</script>
+</body>
+</html>

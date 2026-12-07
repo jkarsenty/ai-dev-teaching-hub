@@ -94,7 +94,7 @@ svg .mk { fill: var(--edge); }
 <main>
 <header>
   <h1>Notebook 05 : distillation, schémas et notions</h1>
-  <p class="lead">La distillation transfère un comportement (les sorties d’un gros modèle) vers un petit modèle : voici le notebook 5 en schémas, notions, code, résultats et questions probables.</p>
+  <p class="lead">La distillation transfère un comportement (les sorties d’un gros modèle) vers un petit modèle : voici le notebook 5 en schémas, notions, code, résultats et questions fréquentes.</p>
   <nav class="toc" aria-label="Sommaire">
     <strong>Sommaire</strong>
     <ol>
@@ -112,8 +112,7 @@ svg .mk { fill: var(--edge); }
       <li><a href="#s12">Les pièges et leurs correctifs</a></li>
       <li><a href="#s13">Pont avec le notebook 1</a></li>
       <li><a href="#s14">Les exercices à la maison</a></li>
-      <li><a href="#s15">Questions probables</a></li>
-      <li><a href="#s16">À corriger dans le notebook</a></li>
+      <li><a href="#s15">Questions fréquentes</a></li>
     </ol>
   </nav>
 </header>
@@ -155,7 +154,6 @@ svg .mk { fill: var(--edge); }
       <tr><td><code>L</code></td><td>la loss totale, celle qu’on rétropropage</td><td>valeur retournée par <code>distillation_loss</code></td></tr>
     </tbody>
   </table></div>
-  <p class="say"><strong>Comment le dire à l’oral</strong> : « le teacher et le student voient la même image ; on compare leurs sorties adoucies, et on compare aussi le student à la vérité ».</p>
 </section>
 
 <section id="s4">
@@ -314,7 +312,7 @@ for x, y in train_loader:
       <tr><td>Taille sur disque</td><td>44,8 Mo</td><td>0,4 Mo</td></tr>
     </tbody>
   </table></div>
-  <p><strong>Question que le public va poser</strong> : « on vient de dire de ne jamais repartir de zéro ». Réponse : ici l’objectif n’est pas la meilleure accuracy, c’est un modèle minuscule et rapide. Aucun modèle pré-entraîné n’a cette taille et cette architecture, et c’est précisément un student contraint en capacité, le cas où la distillation aide le plus.</p>
+  <p><strong>Pourquoi repartir de zéro ici ?</strong> On vient de dire de ne jamais repartir de zéro. Réponse : ici l’objectif n’est pas la meilleure accuracy, c’est un modèle minuscule et rapide. Aucun modèle pré-entraîné n’a cette taille et cette architecture, et c’est précisément un student contraint en capacité, le cas où la distillation aide le plus.</p>
 </section>
 
 <section id="s8">
@@ -340,7 +338,7 @@ for x, y in train_loader:
 
 <section id="s9">
   <h2>Peut-on se fier au +1,8 point ?</h2>
-  <p>Pas sur ces chiffres seuls : l’écart est du même ordre que le bruit de mesure. C’est le point le plus fragile du notebook, et celui où un public de développeurs ML posera une question. Leur propre checklist du notebook 1 le dit : plusieurs seeds avant de conclure à 1 point d’écart.</p>
+  <p>Pas sur ces chiffres seuls : l’écart est du même ordre que le bruit de mesure. C’est le point le plus fragile du notebook. La checklist du notebook 1 le dit : plusieurs seeds avant de conclure à 1 point d’écart.</p>
   <h3>Le calcul</h3>
   <div class="tablewrap"><table>
     <thead><tr><th>Grandeur</th><th>Valeur</th></tr></thead>
@@ -371,8 +369,8 @@ for x, y in train_loader:
     <li><strong>Un jeu de validation plus grand</strong>, ou le jeu de test EuroSAT complet.</li>
     <li><strong>Balayer le nombre de données</strong> (exercice 5) : la distillation doit aider surtout quand les données sont rares.</li>
   </ul>
-  <h3>Comment le présenter en live</h3>
-  <p class="say">« Un petit gain, dans la marge de bruit sur une seule seed : c’est exactement pourquoi on garde un témoin, et pourquoi la checklist du notebook 1 demande plusieurs seeds. » Le notebook parle de « quelques points » : le chiffre mesuré est plutôt 1,8.</p>
+  <h3>En résumé</h3>
+  <p class="say">Un petit gain, dans la marge de bruit sur une seule seed : c’est exactement pourquoi on garde un témoin, et pourquoi la checklist du notebook 1 demande plusieurs seeds. Le notebook parle de « quelques points » : le chiffre mesuré est plutôt 1,8.</p>
 </section>
 
 <section id="s10">
@@ -404,7 +402,7 @@ for x, y in train_loader:
   </ul>
   <h3>Le lien avec le notebook 1</h3>
   <p>LCM-LoRA emballe cette accélération dans un adaptateur <strong>LoRA</strong> : on le branche sur un modèle de base existant, sans réentraîner ses poids. C’est le pont le plus parlant du notebook : la distillation (ce qu’on apprend) et LoRA (comment on le stocke) se combinent.</p>
-  <p class="say"><strong>À retenir pour le live</strong> : distiller, ce n’est pas seulement rétrécir un modèle. C’est transférer un comportement vers quelque chose de moins cher à exécuter, que « moins cher » veuille dire moins de paramètres ou moins d’étapes.</p>
+  <p class="say"><strong>À retenir</strong> : distiller, ce n’est pas seulement rétrécir un modèle. C’est transférer un comportement vers quelque chose de moins cher à exécuter, que « moins cher » veuille dire moins de paramètres ou moins d’étapes.</p>
 </section>
 
 <section id="s12">
@@ -450,12 +448,11 @@ for x, y in train_loader:
   </ul>
   <h3>Ils se combinent</h3>
   <p>On fine-tune d’abord un gros modèle pour obtenir un bon teacher, puis on le distille dans un petit student. C’est le scénario complet du notebook 5, et le schéma habituel en production : un gros modèle pour apprendre, un petit pour servir.</p>
-  <p class="say"><strong>Phrase de transition pour le live</strong> : « Au notebook 1 on a déplacé des poids vers un modèle. Maintenant on déplace un comportement vers un autre modèle. »</p>
 </section>
 
 <section id="s14">
   <h2>Les exercices à la maison</h2>
-  <p>Le notebook propose des pistes que l’audience peut reprendre seule. Voici ce qu’elles enseignent et ce qu’il faut en attendre.</p>
+  <p>Le notebook propose des pistes que chacun peut reprendre seul. Voici ce qu’elles enseignent et ce qu’il faut en attendre.</p>
   <div class="tablewrap"><table>
     <thead><tr><th>Piste</th><th>Ce qu’on apprend</th><th>Résultat attendu</th></tr></thead>
     <tbody>
@@ -467,11 +464,11 @@ for x, y in train_loader:
       <tr><td>Distiller avec des images non étiquetées</td><td>le teacher fournit des cibles gratuites</td><td>on peut entraîner le student sans aucune étiquette (<code>alpha = 1</code>)</td></tr>
     </tbody>
   </table></div>
-  <p><strong>Par où commencer en live</strong> : le balayage de plusieurs seeds, car il répond directement à la fragilité du +1,8 point. Les résultats « attendus » ci-dessus sont des tendances à vérifier, pas des chiffres mesurés dans ce notebook.</p>
+  <p><strong>Par où commencer</strong> : le balayage de plusieurs seeds, car il répond directement à la fragilité du +1,8 point. Les résultats « attendus » ci-dessus sont des tendances à vérifier, pas des chiffres mesurés dans ce notebook.</p>
 </section>
 
 <section id="s15">
-  <h2>Questions probables</h2>
+  <h2>Questions fréquentes</h2>
   <div class="tablewrap"><table>
     <thead><tr><th>Question</th><th>Réponse courte</th></tr></thead>
     <tbody>
@@ -498,25 +495,6 @@ for x, y in train_loader:
       <tr><td>Quand vaut-il mieux ne pas distiller ?</td><td>Quand un petit modèle pré-entraîné fine-tuné suffit (notebook 1), ou quand le gain attendu est dans le bruit de mesure.</td></tr>
     </tbody>
   </table></div>
-</section>
-
-<section id="s16">
-  <h2>À corriger dans le notebook avant le live</h2>
-  <p>Incohérences repérées en relisant le notebook exécuté. Aucune ne casse le code, mais un public attentif les remarquera.</p>
-  <div class="tablewrap"><table>
-    <thead><tr><th>Endroit</th><th>Problème</th><th>Correction proposée</th></tr></thead>
-    <tbody>
-      <tr><td>Renvois aux notebooks 2 à 4</td><td>ils pointent vers des notebooks que l’audience n’a pas vus</td><td>reformuler ou retirer</td></tr>
-      <tr><td>« EuroSAT du notebook 1 »</td><td>les données changent d’un notebook à l’autre</td><td>dire que la tâche est la même famille, pas le même jeu</td></tr>
-      <tr><td>« stratégie B du notebook 1 »</td><td>la stratégie référencée ne correspond pas au teacher utilisé ici</td><td>décrire le teacher directement</td></tr>
-      <tr><td>« 30 pas »</td><td>le student s’entraîne sur 30 epochs et non 30 pas ; ailleurs le texte parle de 25</td><td>harmoniser le vocabulaire et les chiffres</td></tr>
-      <tr><td>Gradients « en 1/T² »</td><td>exact seulement à T très élevé ; le gradient exact est en 1/T</td><td>nuancer, voir la section sur la loss</td></tr>
-      <tr><td>Temps du teacher : 1 344 s</td><td>très élevé pour 5 epochs, à expliquer (CPU ?) ou à relancer</td><td>vérifier le matériel utilisé</td></tr>
-      <tr><td>LR du teacher : 3e-4</td><td>plus élevé que les 1e-5 à 1e-4 recommandés au notebook 1</td><td>justifier ou réduire</td></tr>
-      <tr><td>« Quelques points » de gain</td><td>le gain mesuré est 1,8 point</td><td>citer le chiffre</td></tr>
-    </tbody>
-  </table></div>
-  <p>Les quatre renvois du haut du tableau ont déjà été reformulés dans une proposition de texte que je peux appliquer à une copie du notebook sur demande.</p>
 </section>
 </main>
 

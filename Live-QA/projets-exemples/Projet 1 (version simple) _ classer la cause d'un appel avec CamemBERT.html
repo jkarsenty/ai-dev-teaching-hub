@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projet 1 (version simple) : classer la cause d'un appel avec CamemBERT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Plan : neutres légèrement bleutés, un accent bleu profond ; IBM Plex Sans pour le texte, Plex Mono pour le code ;
+   mise en page : colonne de lecture de 760px avec sommaire en tête, schémas pleine colonne. */
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --ink: #15191f;
+  --quiet: #566070;
+  --rule: #dfe3ea;
+  --accent: #1f5fbf;
+  --accent-tint: rgba(31, 95, 191, 0.1);
+  --edge: #8892a2;
+  --code-bg: #eef1f6;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161c; --surface: #1a2029; --ink: #e8ecf2; --quiet: #9aa5b6; --rule: #2b3340;
+    --accent: #6ea4ff; --accent-tint: rgba(110, 164, 255, 0.14); --edge: #6f7a8c; --code-bg: #20272f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161c; --surface: #1a2029; --ink: #e8ecf2; --quiet: #9aa5b6; --rule: #2b3340;
+  --accent: #6ea4ff; --accent-tint: rgba(110, 164, 255, 0.14); --edge: #6f7a8c; --code-bg: #20272f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+main { max-width: 800px; margin: 0 auto; padding: 32px 20px 72px; }
+header h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; font-weight: 600; text-wrap: balance; }
+header .lead { color: var(--quiet); margin: 0 0 20px; font-size: 1.05rem; max-width: 65ch; }
+nav.toc { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 20px; margin-bottom: 8px; }
+nav.toc strong { display: block; margin-bottom: 8px; font-size: 0.85rem; color: var(--quiet); letter-spacing: 0.02em; }
+nav.toc ol { margin: 0; padding-left: 1.4em; columns: 2 280px; column-gap: 32px; }
+nav.toc li { margin: 2px 0; break-inside: avoid; }
+nav.toc a { color: var(--ink); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); text-decoration: underline; }
+section { padding-top: 40px; }
+h2 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 12px; font-weight: 600; text-wrap: balance; scroll-margin-top: 16px; }
+h3 { font-size: 1.1rem; margin: 28px 0 8px; font-weight: 600; text-wrap: balance; }
+p, ul, ol { max-width: 68ch; }
+p { margin: 0 0 12px; }
+ul { padding-left: 1.3em; margin: 0 0 12px; }
+li { margin: 4px 0; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font-family: var(--font-mono); font-size: 0.9em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; overflow-x: auto; margin: 0 0 14px; font-size: 0.85rem; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.tablewrap { overflow-x: auto; margin: 0 0 16px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { background: var(--code-bg); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+figure { margin: 18px 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; overflow-x: auto; }
+figure svg { display: block; width: 100%; min-width: 560px; height: auto; }
+figcaption { color: var(--quiet); font-size: 0.82rem; margin-top: 6px; padding: 0 4px; }
+.eq { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; margin: 0 0 14px; overflow-x: auto; font-size: 1.15rem; }
+.eq math { display: block; }
+.eq math { display: block math; }
+.say { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; margin: 14px 0; max-width: 68ch; }
+svg text { font-family: var(--font-body); }
+svg .t { fill: var(--ink); }
+svg .q { fill: var(--quiet); }
+svg .n { font-weight: 600; }
+svg .bx { fill: none; stroke: var(--edge); stroke-width: 1.25; }
+svg .ba { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 2; }
+svg .ln { fill: none; stroke: var(--edge); stroke-width: 1.25; }
+svg .grid { stroke: var(--rule); }
+svg .axis { stroke: var(--edge); }
+svg .mk { fill: var(--edge); }
+@media print {
+  body { background: #fff; color: #000; }
+  nav.toc { display: none; }
+  section { break-inside: auto; padding-top: 24px; }
+  figure, .tablewrap, pre { break-inside: avoid; }
+}
+@media (max-width: 480px) { header h1 { font-size: 1.6rem; } main { padding-left: 16px; padding-right: 16px; } }
+svg .bd { fill: none; stroke: var(--edge); stroke-width: 1.25; stroke-dasharray: 5 4; }
+svg .bg { fill: var(--code-bg); stroke: var(--edge); stroke-width: 1.25; }
+svg .dl { fill: none; stroke: var(--edge); stroke-width: 1.25; stroke-dasharray: 4 4; }
+.todo { list-style: none; padding-left: 0; }
+.todo li { display: flex; gap: 10px; align-items: flex-start; }
+.todo input { margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Projet 1 (version simple) : classer la cause d’un appel avec CamemBERT</h1>
+<p class="lead">Une seule sortie : la cause de l’appel parmi 3 classes. Choix, réalisation, code et questions de base.</p>
+<nav class="toc" aria-label="Sommaire"><strong>Sommaire</strong><ol><li><a href="#s1">Contexte et objectif</a></li><li><a href="#s2">Cadrage du problème</a></li><li><a href="#s3">Les données</a></li><li><a href="#s4">Choix du modèle de base</a></li><li><a href="#s5">Architecture : backbone et head</a></li><li><a href="#s6">Stratégie de fine-tuning</a></li><li><a href="#s7">Le code, étape par étape</a></li><li><a href="#s8">Évaluation et résultats</a></li><li><a href="#s9">Mise en production et limites</a></li><li><a href="#s10">Pièges rencontrés et parades</a></li><li><a href="#s11">Questions de base sur le projet</a></li><li><a href="#s12">Questions générales de base</a></li><li><a href="#s13">Pour aller plus loin</a></li></ol></nav>
+</header>
+<section id="s1"><h2>Contexte et objectif</h2><p class="say">Version simple du projet : une seule sortie (la cause de l’appel). Pour aller plus loin (deux sorties, appels longs, questions techniques), voir la <a href="https://claude.ai/artifact/EngZofh4EKdWh2cLxGKNRy">version complète</a>.</p><p>Un cabinet médical reçoit des appels. Un ASR existant transcrit l’audio ; notre modèle lit la transcription et prédit la cause de l’appel parmi 3 classes.</p><figure id="fig-pipe"></figure><ul><li>Les 3 classes : <code>rendez-vous/infos</code> (prise ou modification de rendez-vous, demande d’informations), <code>réclamation</code>, <code>douleur/urgence</code>.</li><li>Contrainte forte : rater une urgence est bien plus grave que sur-alerter. Perte, seuil et métrique en découlent.</li><li>Langue : français uniquement.</li></ul></section><section id="s2"><h2>Cadrage du problème</h2><p>Une seule tâche : classer un texte en 3 catégories.</p><div class="tablewrap"><table><tr><th>Question</th><th>Choix</th><th>Justification</th></tr><tr><td>Type de tâche</td><td>Classification multi-classe, une étiquette par appel (softmax)</td><td>Chaque appel a une cause principale ; en cas de mélange, l’urgence passe en premier</td></tr><tr><td>Métrique principale</td><td>Rappel sur « douleur/urgence », et F1 macro</td><td>Rater une urgence est l’erreur la plus grave</td></tr><tr><td>Baseline</td><td>TF-IDF + régression logistique</td><td>Si BERT ne fait pas nettement mieux, il ne se justifie pas</td></tr></table></div></section><section id="s3"><h2>Les données</h2><div class="tablewrap"><table><tr><th>Étape</th><th>Ce que nous avons fait</th><th>Pourquoi</th></tr><tr><td>Collecte</td><td>Enregistrements du standard sur plusieurs mois, avec accord du cabinet et information des patients</td><td>Données de santé : consentement obligatoire</td></tr><tr><td>Anonymisation</td><td>Suppression des noms, numéros de téléphone, dates de naissance ; hébergement certifié données de santé</td><td>RGPD, secret médical</td></tr><tr><td>Transcription</td><td>Même ASR qu’en production pour tous les appels</td><td>Le modèle doit apprendre sur des textes avec les erreurs qu’il verra en production</td></tr><tr><td>Annotation</td><td>Guide d’annotation écrit, deux personnes par appel, désaccords tranchés ensemble</td><td>Des étiquettes cohérentes</td></tr><tr><td>Découpage</td><td>Entraînement, validation, test séparés par patient</td><td>Un même patient dans deux jeux gonfle artificiellement le score</td></tr><tr><td>Déséquilibre</td><td>Les appels « douleur/urgence » sont les plus rares (environ 10 %)</td><td>Justifie une perte pondérée</td></tr></table></div><p>Jeu d’exemple : 6 000 appels annotés, 4 200 en entraînement, 900 en validation, 900 en test.</p></section><section id="s4"><h2>Choix du modèle de base</h2><p>Nous avons retenu CamemBERT base : un encodeur pré-entraîné sur du français, adapté à la classification de phrases.</p><div class="tablewrap"><table><tr><th>Candidat</th><th>Pour</th><th>Contre</th><th>Verdict</th></tr><tr><td>CamemBERT base (12 couches, ~110 M de paramètres)</td><td>Français natif, très utilisé, bon rapport qualité/coût</td><td>Limite de 512 tokens</td><td>Retenu</td></tr><tr><td>DistilCamemBERT</td><td>Plus rapide et plus léger</td><td>Un peu moins précis</td><td>Option si la rapidité compte</td></tr><tr><td>LLM génératif</td><td>Souple</td><td>Coûteux, lent, sortie non contrainte</td><td>Écarté pour 3 classes fixes</td></tr></table></div><p>Un encodeur suffit : il s’agit de comprendre un texte et de produire une étiquette, pas de générer du texte.</p></section><section id="s5"><h2>Architecture : backbone et head</h2><figure id="fig-arch"></figure><ul><li><strong>Backbone</strong> : CamemBERT. Le texte est découpé en tokens, transformé en embeddings, puis passe dans 12 couches d’encodeur (attention, feed-forward, normalisation).</li><li><strong>Vecteur de la phrase</strong> : on prend la sortie du premier token <code>&lt;s&gt;</code>, qui résume la phrase (comme le <code>[CLS]</code> de BERT) : 768 valeurs.</li><li><strong>Head</strong> : une couche linéaire 768 → 3, suivie d’un softmax. Elle a 768×3 + 3 = 2 307 paramètres, contre environ 110 millions pour le backbone.</li><li><strong>Dropout</strong> de 0,1 avant la head, pour limiter le surapprentissage.</li></ul></section><section id="s6"><h2>Stratégie de fine-tuning</h2><p>Nous entraînons en deux phases : d’abord la head seule, puis tout le modèle à petit learning rate.</p><figure id="fig-phases"></figure><div class="tablewrap"><table><tr><th>Choix</th><th>Valeur</th><th>Pourquoi</th></tr><tr><td>Phase 1</td><td>Backbone gelé, head seule, lr 1e-3, 3 époques</td><td>La head part de poids aléatoires : on évite d’abîmer le backbone avec ses premières erreurs</td></tr><tr><td>Phase 2</td><td>Tout dégelé : lr 2e-5 (backbone) et 1e-4 (head), 4 époques</td><td>Un petit learning rate préserve ce que le modèle sait déjà</td></tr><tr><td>Régularisation</td><td>Dropout 0,1, weight decay 0,01, arrêt anticipé</td><td>Peu de données par rapport à 110 M de paramètres</td></tr><tr><td>Batch et longueur</td><td>Batch de 16, textes tronqués à 256 tokens</td><td>Tient sur un GPU modeste</td></tr></table></div><p>Même logique qu’au notebook 1 : on commence par la head, puis on libère le backbone avec un learning rate bien plus bas.</p></section><section id="s7"><h2>Le code, étape par étape</h2><p>Tokenisation :</p><pre><code>from transformers import AutoTokenizer, AutoModel
+import torch, torch.nn as nn
+
+MODEL = "camembert-base"
+tok = AutoTokenizer.from_pretrained(MODEL)
+
+def encode(texts):
+    return tok(texts, truncation=True, max_length=256, padding=True, return_tensors="pt")</code></pre><p>Le modèle : le backbone CamemBERT et une seule head.</p><pre><code>class CallClassifier(nn.Module):
+    def __init__(self, n_classes=3, p=0.1):
+        super().__init__()
+        self.backbone = AutoModel.from_pretrained(MODEL)
+        d = self.backbone.config.hidden_size        # 768
+        self.drop = nn.Dropout(p)
+        self.head = nn.Linear(d, n_classes)         # 768 -&gt; 3
+
+    def forward(self, input_ids, attention_mask):
+        out = self.backbone(input_ids=input_ids, attention_mask=attention_mask)
+        h = self.drop(out.last_hidden_state[:, 0])  # token &lt;s&gt;
+        return self.head(h)                         # 3 scores</code></pre><p>La perte : pondérée, car l’urgence est rare et coûteuse à rater.</p><pre><code>weights = torch.tensor([1.0, 1.5, 3.0])             # rdv/infos, réclamation, urgence
+criterion = nn.CrossEntropyLoss(weight=weights)</code></pre><p>Phase 1 : le backbone est gelé, on entraîne la head seule.</p><pre><code>for p in model.backbone.parameters():
+    p.requires_grad = False
+opt = torch.optim.AdamW(model.head.parameters(), lr=1e-3)</code></pre><p>Phase 2 : tout est dégelé, avec un learning rate par groupe.</p><pre><code>for p in model.backbone.parameters():
+    p.requires_grad = True
+opt = torch.optim.AdamW([
+    {"params": model.backbone.parameters(), "lr": 2e-5},
+    {"params": model.head.parameters(),     "lr": 1e-4},
+], weight_decay=0.01)</code></pre><p>La boucle d’entraînement, identique aux deux phases :</p><pre><code>for batch in loader:
+    opt.zero_grad()                                   # 1. remettre les gradients à zéro
+    logits = model(batch["input_ids"], batch["attention_mask"])   # 2. forward
+    loss = criterion(logits, batch["labels"])         # 3. mesurer l'erreur
+    loss.backward()                                   # 4. calculer les gradients
+    opt.step()                                        # 5. mettre à jour les poids</code></pre><p>Décision à l’inférence : un seuil abaissé sur l’urgence.</p><pre><code>model.eval()
+with torch.no_grad():
+    probs = model(ids, mask).softmax(-1)
+urgent = probs[:, 2] &gt; 0.30        # seuil bas : on préfère sur-alerter</code></pre></section><section id="s8"><h2>Évaluation et résultats</h2><p>Nous jugeons sur le jeu de test, jamais touché pendant le réglage. Valeurs illustratives.</p><div class="tablewrap"><table><tr><th>Modèle</th><th>F1 macro</th><th>Rappel urgence</th></tr><tr><td>TF-IDF + régression logistique (baseline)</td><td>0,71</td><td>0,78</td></tr><tr><td>CamemBERT, head seule (phase 1)</td><td>0,78</td><td>0,83</td></tr><tr><td>CamemBERT fine-tuné complet (retenu)</td><td>0,89</td><td>0,93 (seuil 0,30)</td></tr></table></div><ul><li><strong>Rappel urgence 0,93</strong> au seuil de 0,30, pour une précision d’environ 0,74 : on accepte quelques fausses alertes pour ne pas rater d’urgences.</li><li><strong>Erreurs fréquentes</strong> : appels qui mélangent une demande de rendez-vous et une plainte de douleur.</li><li><strong>Matrice de confusion</strong> : elle montre où part chaque classe, ce que l’exactitude seule cache.</li></ul></section><section id="s9"><h2>Mise en production et limites</h2><ul><li><strong>Humain dans la boucle</strong> : une urgence détectée ou un score incertain ne déclenche jamais d’action automatique, l’appel est repris par une personne.</li><li><strong>Rapidité</strong> : un passage dans BERT par appel suffit ; si besoin, DistilCamemBERT.</li><li><strong>Suivi</strong> : surveiller la répartition des classes prédites et ré-annoter un échantillon de temps en temps.</li><li><strong>Limites</strong> : le modèle ne diagnostique rien, il trie ; les appels très longs sont tronqués à 256 tokens.</li></ul></section><section id="s10"><h2>Pièges rencontrés et parades</h2><div class="tablewrap"><table><tr><th>Piège</th><th>Symptôme</th><th>Parade</th></tr><tr><td>Fuite entre jeux</td><td>Score excellent en validation, décevant en réel</td><td>Découper par patient</td></tr><tr><td>Entraîner sur du texte propre</td><td>Chute de performance sur les vraies transcriptions</td><td>Entraîner sur la sortie de l’ASR</td></tr><tr><td>Exactitude comme métrique</td><td>Beau score mais urgences ratées</td><td>Rappel par classe, F1 macro, seuil réglé</td></tr><tr><td>Learning rate trop grand</td><td>La loss explose ou le modèle « oublie » le français</td><td>2e-5 pour le backbone</td></tr><tr><td>Head aléatoire dès le début</td><td>Backbone abîmé par les premières erreurs</td><td>Phase 1 avec backbone gelé</td></tr></table></div></section><section id="s11"><h2>Questions de base sur le projet</h2><p>Ces questions portent sur le code et les notions de base. Chaque apprenant doit pouvoir y répondre en parlant de son propre code et de son propre modèle.</p><div class="tablewrap"><table><tr><th>Question</th><th>Réponse attendue (niveau débutant)</th></tr><tr><td>Quel est le but du projet, en une phrase ?</td><td>À partir de la transcription d’un appel, prédire sa cause : rendez-vous/infos, réclamation ou douleur/urgence.</td></tr><tr><td>Quelles sont l’entrée et la sortie du modèle ?</td><td>Entrée : le texte de l’appel transcrit par l’ASR. Sortie : une des 3 classes, avec un score.</td></tr><tr><td>Qu’est-ce que CamemBERT et pourquoi l’avoir choisi ?</td><td>Un modèle de la famille BERT pré-entraîné sur du français. Il comprend déjà la langue : on n’a plus qu’à l’adapter à notre tâche.</td></tr><tr><td>Qu’est-ce qu’un token ? À quoi sert le tokenizer ?</td><td>Un token est un morceau de mot. Le tokenizer découpe le texte en tokens et les transforme en nombres que le modèle sait lire.</td></tr><tr><td>Quels types de couches y a-t-il dans le modèle ?</td><td>Des embeddings (mots en vecteurs), des couches d’attention (chaque mot regarde les autres), des couches feed-forward, de la normalisation, et à la fin une couche linéaire (la head) qui donne les classes.</td></tr><tr><td>Qu’est-ce que le fine-tuning ? Différence avec l’entraînement à partir de zéro ?</td><td>On repart d’un modèle déjà entraîné et on l’ajuste avec nos données. À partir de zéro, il faudrait beaucoup plus de données et de temps.</td></tr><tr><td>Que sont le backbone et la head ?</td><td>Le backbone est le gros modèle CamemBERT qui comprend le texte. La head est la petite couche finale que nous ajoutons pour sortir nos 3 classes.</td></tr><tr><td>Pourquoi geler le backbone au début ? Que veut dire geler ?</td><td>Geler, c’est interdire la modification des poids (<code>requires_grad = False</code>). On entraîne d’abord la head seule, qui est nouvelle, pour ne pas abîmer le backbone.</td></tr><tr><td>Qu’est-ce que le learning rate et pourquoi est-il petit pour le backbone ?</td><td>C’est la taille des pas de l’apprentissage. Le backbone sait déjà beaucoup de choses : de petits pas l’ajustent sans lui faire tout oublier.</td></tr><tr><td>Qu’est-ce qu’une époque (epoch) ? un batch ?</td><td>Une époque, c’est un passage sur toutes les données d’entraînement. Un batch est un petit paquet d’exemples traités ensemble (ici 16).</td></tr><tr><td>Que fait chaque étape de la boucle d’entraînement ?</td><td><code>zero_grad</code> remet les gradients à zéro, <code>forward</code> calcule les prédictions, la loss mesure l’erreur, <code>backward</code> calcule comment corriger, <code>step</code> met à jour les poids.</td></tr><tr><td>Qu’est-ce que la loss ? Pourquoi une loss pondérée ?</td><td>La loss mesure l’erreur du modèle : plus elle est grande, plus il se trompe. On donne plus de poids aux urgences car elles sont rares et graves à rater.</td></tr><tr><td>Pourquoi séparer entraînement, validation et test ?</td><td>L’entraînement sert à apprendre, la validation à régler les choix, le test à juger à la fin sur des données jamais vues. Sinon on se trompe sur la qualité réelle.</td></tr><tr><td>Qu’est-ce que le surapprentissage ? Comment le repérer ?</td><td>Le modèle apprend les exemples par cœur et généralise mal. On le voit quand le score d’entraînement monte mais celui de validation stagne ou baisse.</td></tr><tr><td>Quelle métrique avez-vous suivie ? Pourquoi pas seulement l’exactitude ?</td><td>Le rappel sur l’urgence et le F1 macro. L’exactitude peut être bonne même si on rate les urgences, car elles sont rares.</td></tr><tr><td>Que fait le softmax ? Que veut dire le seuil de 0,30 ?</td><td>Le softmax transforme les scores en probabilités qui font 1. Le seuil de 0,30 déclare « urgence » dès que sa probabilité dépasse 30 %, pour rater le moins d’urgences possible.</td></tr><tr><td>Que se passe-t-il quand on utilise le modèle en production ?</td><td>On passe en mode évaluation (<code>model.eval()</code>), sans calcul de gradient (<code>torch.no_grad()</code>), on lit les probabilités et on applique le seuil.</td></tr><tr><td>Pourquoi garder un humain pour les urgences ?</td><td>Le modèle peut se tromper et une erreur médicale est grave. Il trie et alerte, mais c’est une personne qui décide.</td></tr><tr><td>Quelles sont les limites de votre modèle ?</td><td>Il ne comprend que le français, dépend de la qualité de l’ASR, et ne lit que le début des appels très longs. Il ne diagnostique rien.</td></tr></table></div></section><section id="s12"><h2>Questions générales de base</h2><p>Niveau de compréhension globale : on attend des idées générales, pas des détails techniques.</p><div class="tablewrap"><table><tr><th>Question</th><th>Réponse attendue</th></tr><tr><td>Quels sont les grands types d’apprentissage ?</td><td>Supervisé (on a les bonnes réponses, ex. nos classes), non supervisé (pas d’étiquettes, on regroupe ou on réduit), par renforcement (un agent apprend par récompenses). L’auto-supervisé sert au pré-entraînement des gros modèles.</td></tr><tr><td>Classification ou régression ?</td><td>Classification : prédire une catégorie (urgence ou non). Régression : prédire un nombre (un prix, une température).</td></tr><tr><td>Différence entre machine learning et deep learning ?</td><td>Le deep learning est une partie du machine learning qui utilise des réseaux de neurones profonds. Le ML classique (arbres, régression) marche très bien sur des tableaux de données.</td></tr><tr><td>Quelles familles de modèles pour la vision ?</td><td>Les CNN (ResNet, EfficientNet) pour classer. Les modèles de détection (YOLO) pour localiser des objets. La segmentation pour découper une image. Les Vision Transformers (ViT) de plus en plus.</td></tr><tr><td>Quelles familles de modèles pour le texte ?</td><td>Les transformers : encodeurs comme BERT pour comprendre et classer, décodeurs comme GPT pour générer. Avant eux, les RNN et LSTM.</td></tr><tr><td>Quand utiliser du ML classique plutôt que du deep learning ?</td><td>Quand les données sont dans un tableau, peu nombreuses, ou qu’il faut expliquer le résultat : régression, arbres, forêts, SVM. Le deep learning est plus utile sur images, texte, audio.</td></tr><tr><td>À quoi servent k-means ou la PCA ?</td><td>k-means regroupe des données similaires sans étiquette. La PCA réduit le nombre de variables pour visualiser ou simplifier.</td></tr><tr><td>Qu’est-ce que le transfer learning ?</td><td>Réutiliser un modèle déjà entraîné sur une grande tâche pour une nouvelle tâche, au lieu de repartir de zéro. C’est ce que nous avons fait.</td></tr><tr><td>Qu’est-ce que l’IA générative ?</td><td>Des modèles qui créent du contenu : les LLM génèrent du texte, les modèles de diffusion génèrent des images.</td></tr><tr><td>Qu’est-ce que la distillation, en une phrase ?</td><td>Un petit modèle apprend à imiter un gros pour être plus rapide et moins coûteux.</td></tr><tr><td>Qu’est-ce que LoRA, en une phrase ?</td><td>On gèle le gros modèle et on n’entraîne que de petites matrices ajoutées : plus léger et moins coûteux qu’un fine-tuning complet.</td></tr><tr><td>RAG ou fine-tuning, en une phrase ?</td><td>Le RAG apporte des informations à jour au modèle ; le fine-tuning change son comportement (style, format, langue).</td></tr><tr><td>Quelles métriques de base connaissez-vous ?</td><td>Exactitude (part de bonnes réponses), précision (parmi ce qu’on annonce, combien est juste), rappel (parmi ce qui existe, combien on retrouve), F1 (équilibre des deux).</td></tr><tr><td>Pourquoi faut-il faire attention aux données personnelles ?</td><td>Elles sont protégées par le RGPD : il faut un consentement, de l’anonymisation et un stockage sécurisé, surtout pour la santé.</td></tr></table></div></section><section id="s13"><h2>Pour aller plus loin</h2><p>Pour une version avec deux sorties (cause et état d’esprit), la gestion des appels longs en fenêtres, des questions techniques et des questions générales plus poussées, voir la <a href="https://claude.ai/artifact/EngZofh4EKdWh2cLxGKNRy">version complète du projet</a>.</p></section>
+</main>
+<script>
+(function () {
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function defs(id) {
+    return '<defs><marker id="' + id + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker></defs>';
+  }
+  function txt(x, y, s, cls, anchor, size) {
+    return '<text x="' + x + '" y="' + y + '" class="' + cls + '"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + (size ? ' font-size="' + size + '"' : '') + '>' + esc(s) + '</text>';
+  }
+  function box(cx, cy, w, h, main, name, lines, dy) {
+    var n = lines.length;
+    var d = (dy !== undefined) ? dy : (n ? -4 - 4 * (n - 1) : 5);
+    var cls = main === 'dash' ? 'bd' : (main ? 'ba' : 'bx');
+    var out = '<rect class="' + cls + '" x="' + (cx - w / 2) + '" y="' + (cy - h / 2) + '" width="' + w + '" height="' + h + '" rx="8"/>';
+    out += txt(cx, cy + d, name, 't n', 'middle', 13);
+    for (var i = 0; i < n; i++) out += txt(cx, cy + d + 18 + 16 * i, lines[i], 'q', 'middle', 11.5);
+    return out;
+  }
+  function svg(vb, label, id, inner) {
+    return '<svg viewBox="' + vb + '" role="img" aria-label="' + esc(label) + '">' + defs(id) + inner + '</svg>';
+  }
+  function title(s) { return txt(24, 32, s, 't n', null, 15); }
+
+
+  function phases(fid, ttl, cols, rows, foot) {
+    var x1 = 150, w1 = 200, x2 = 360, w2 = 370, y0 = 70, rh = 44, gap = 14, p = '';
+    p += txt(x1 + w1 / 2, 58, cols[0], 'q', 'middle', 11.5) + txt(x2 + w2 / 2, 58, cols[1], 'q', 'middle', 11.5);
+    rows.forEach(function (r, i) {
+      var y = y0 + i * (rh + gap);
+      p += txt(24, y + rh / 2 + 4, r.name, 't n', null, 13);
+      [[x1, w1, r.cells[0]], [x2, w2, r.cells[1]]].forEach(function (c) {
+        p += '<rect class="' + c[2].cls + '" x="' + c[0] + '" y="' + y + '" width="' + c[1] + '" height="' + rh + '" rx="8"/>' + txt(c[0] + c[1] / 2, y + rh / 2 + 4, c[2].text, 't', 'middle', 12);
+      });
+    });
+    var H = y0 + rows.length * (rh + gap) + 40;
+    p += txt(24, H - 12, foot, 'q', null, 11.5);
+    document.getElementById(fid).innerHTML = svg('0 0 760 ' + H, ttl, fid + '-a', title(ttl) + p) + '<figcaption>Quels poids bougent, et à quel learning rate.</figcaption>';
+  }
+  (function () {
+    var W = 124, H = 88, cy = 92, cs = [88, 234, 380, 526, 672], u = 'url(#pp-arrow)';
+    var p = '<g>';
+    for (var i = 0; i < 4; i++) p += '<path class="ln" marker-end="' + u + '" d="M' + (cs[i] + W / 2) + ' ' + cy + 'H' + (cs[i + 1] - W / 2) + '"/>';
+    p += '<path class="dl" marker-end="' + u + '" d="M672 136V162"/></g>';
+    p += box(cs[0], cy, W, H, false, 'Appel audio', ['Standard du', 'cabinet', 'médical'], -22);
+    p += box(cs[1], cy, W, H, false, 'ASR', ['Whisper existant', 'audio → texte', 'non fine-tuné'], -22);
+    p += box(cs[2], cy, W, H, false, 'Transcription', ['texte français', 'avec erreurs ASR', 'nettoyage léger'], -22);
+    p += box(cs[3], cy, W, H, true, 'CamemBERT', ['backbone BERT', 'fine-tuné', '+ 1 head'], -22);
+    p += box(cs[4], cy, W, H, false, 'Sortie', ['cause de l’appel', '3 classes', '+ score'], -22);
+    p += '<rect class="bg" x="26" y="162" width="708" height="40" rx="8"/>' + txt(380, 187, 'Urgence détectée ou score incertain : l’appel est repris par une personne', 't', 'middle', 13);
+    document.getElementById('fig-pipe').innerHTML = svg('0 0 760 222', 'De l’appel à une étiquette, avec un humain pour les cas critiques', 'pp-arrow', title('De l’appel à une étiquette, avec un humain pour les cas critiques') + p) + '<figcaption>Le pipeline complet.</figcaption>';
+  })();
+  (function () {
+    var W = 128, H = 88, cy = 90, cs = [80, 228, 376, 524], u = 'url(#ar-arrow)';
+    function a(d) { return '<path class="ln" marker-end="' + u + '" d="' + d + '"/>'; }
+    var p = a('M144 90H164') + a('M292 90H312') + a('M440 90H460') + a('M588 90H601');
+    p += box(cs[0], cy, W, H, false, 'Texte', ['transcription', 'de l’appel'], -10);
+    p += box(cs[1], cy, W, H, false, 'Tokenizer', ['SentencePiece', 'vocab ~32 000', '+ embeddings'], -22);
+    p += box(cs[2], cy, W, H, true, 'Encodeur ×12', ['self-attention', '12 têtes', 'FFN + LayerNorm'], -22);
+    p += box(cs[3], cy, W, H, false, 'Vecteur <s>', ['768 valeurs', 'résume la', 'phrase'], -22);
+    p += box(676, 90, 150, 70, true, 'Head', ['Linear 768 → 3', 'puis softmax']);
+    p += '<path class="ln" d="M164 168H440"/>' + txt(302, 188, 'backbone : fine-tuné (~110 M de paramètres)', 'q', 'middle', 11.5);
+    p += '<path class="ln" d="M601 168H751"/>' + txt(676, 188, 'head : entraînée de zéro', 'q', 'middle', 11.5);
+    document.getElementById('fig-arch').innerHTML = svg('0 0 760 204', 'Un backbone CamemBERT et une seule head linéaire', 'ar-arrow', title('Un backbone CamemBERT et une seule head linéaire') + p) + '<figcaption>Backbone et head.</figcaption>';
+  })();
+  phases('fig-phases', 'Deux phases : la head d’abord, puis tout le modèle', ['Phase 1 · 3 époques', 'Phase 2 · 4 époques'], [
+    { name: 'Backbone', cells: [{ cls: 'bd', text: 'gelé' }, { cls: 'ba', text: 'fine-tuné, lr 2e-5' }] },
+    { name: 'Head', cells: [{ cls: 'ba', text: 'lr 1e-3' }, { cls: 'ba', text: 'lr 1e-4' }] }
+  ], 'Les deux phases utilisent la même boucle ; seuls les poids dégelés et le learning rate changent.');
+
+})();
+</script>
+</body>
+</html>

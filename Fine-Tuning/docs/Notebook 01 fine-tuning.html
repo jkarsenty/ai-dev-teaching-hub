@@ -124,7 +124,7 @@ svg .mk { fill: var(--edge); }
       <li><a href="#s6">Faut-il fine-tuner ?</a></li>
       <li><a href="#s7">Pièges et checklist</a></li>
       <li><a href="#s8">Pont vers la distillation</a></li>
-      <li><a href="#s9">Questions probables</a></li>
+      <li><a href="#s9">Questions fréquentes</a></li>
     </ol>
   </nav>
 </header>
@@ -317,8 +317,8 @@ entrainables = sum(p.numel() for p in model.parameters() if p.requires_grad)</co
 </section>
 
 <section id="s9">
-  <h2>Questions probables</h2>
-  <p>Quinze questions que le public peut poser sur ce notebook, avec une réponse courte.</p>
+  <h2>Questions fréquentes</h2>
+  <p>Quinze questions fréquentes sur ce notebook, avec une réponse courte.</p>
   <div class="tablewrap"><table>
     <thead><tr><th>Question</th><th>Réponse</th></tr></thead>
     <tbody>
@@ -377,7 +377,7 @@ entrainables = sum(p.numel() for p in model.parameters() if p.requires_grad)</co
     p += card(x3, r2, W, H, 'bx', 'Partie 5 · Synthèse', ['Tableau des scores final', 'Arbre : faut-il fine-tuner ?', 'Le RAG pour les connaissances', 'Checklist avant de lancer']);
     p += swatch(24, 333, 'f1', 'Vision') + swatch(124, 333, 'f2', 'Texte') + swatch(224, 333, 'bx', 'Cadre et bilan');
     document.getElementById('fig-overview').innerHTML = svg('0 0 760 368', 'Un seul fil : partir du pré-entraîné, en vision puis en texte', a,
-      title('Un seul fil : partir du pré-entraîné, en vision puis en texte') + p) + '<figcaption>6 parties du live, vision puis texte.</figcaption>';
+      title('Un seul fil : partir du pré-entraîné, en vision puis en texte') + p) + '<figcaption>6 parties, vision puis texte.</figcaption>';
   })();
 
   /* 2. Notions clés : backbone, head, trois réglages */
